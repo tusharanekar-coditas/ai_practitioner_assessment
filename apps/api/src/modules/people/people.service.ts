@@ -26,10 +26,13 @@ import type { TimelineService } from '../timeline-postmortem';
 import type { ParticipantState, TargetUser } from './people.domain';
 import {
   authorizeManage,
+  authorizeRoleChange,
   checkAdd,
   checkJoin,
   checkLeave,
   checkRemove,
+  checkRoleChange,
+  diffRole,
   findParticipant,
 } from './people.domain';
 import { unwrap } from './people.errors';
@@ -338,8 +341,33 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       logWrite('added', actor, incidentId, userId);
       return view;
     },
-    changeRole: async () => {
-      throw notImplemented();
+    async changeRole(actor, incidentId, userId, role) {
+      const { view, changed } = await runWrite(incidentId, actor, async (ctx) => {
+        const { participant } = unwrap(findParticipant(ctx.ps, userId)); // 404 before 403 (C1)
+        unwrap(authorizeRoleChange(ctx.ps, actor.id, userId, role));
+        await incidentService.assertWritable(ctx.tx, incidentId);
+        const check = checkRoleChange(ctx.ps, participant, role);
+        if (!check.ok && check.code === 'NO_CHANGE') {
+          // PE-R15: the role they already hold is a no-op: current view, no entry, no event.
+          return { view: await viewOf(ctx, userId), changed: false };
+        }
+        unwrap(check);
+        const name = (await userService.getSummariesByIds([userId], { tx: ctx.tx })).get(userId)?.name;
+        if (name === undefined) throw new Error(`Participant ${userId} has no user row`);
+        await repo.setRole(ctx.tx, incidentId, userId, role, ctx.now);
+        const { from, to } = diffRole(participant.role, role);
+        await timelineService.record(ctx.tx, {
+          incidentId,
+          type: 'PARTICIPANT_ROLE_CHANGED',
+          actorId: actor.id,
+          occurredAt: ctx.now,
+          details: { user: userRef({ id: userId, name }), from, to },
+        });
+        queueParticipantEvent(eventContext(ctx), 'participant.role-changed', { userId, from, to });
+        return { view: await viewOf(ctx, userId), changed: true };
+      });
+      if (changed) logWrite('role-changed', actor, incidentId, userId);
+      return view;
     },
     async remove(actor, incidentId, userId) {
       await runWrite(incidentId, actor, async (ctx) => {

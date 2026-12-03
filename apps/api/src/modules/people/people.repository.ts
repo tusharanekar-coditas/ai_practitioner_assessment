@@ -88,6 +88,14 @@ export const peopleRepository = {
     await db.participant.create({ data: { ...rest, createdAt: now, roleSince: now } });
   },
 
+  /** Sets a new role and stamps `roleSince` with the instant of the change. */
+  async setRole(db: Db, incidentId: string, userId: string, role: IncidentRole, now: Date): Promise<void> {
+    await db.participant.update({
+      where: { incidentId_userId: { incidentId, userId } },
+      data: { role, roleSince: now },
+    });
+  },
+
   /** Deletes the participant row (leave, remove). The timeline keeps the history (spec P12). */
   async delete(db: Db, incidentId: string, userId: string): Promise<void> {
     await db.participant.delete({ where: { incidentId_userId: { incidentId, userId } } });

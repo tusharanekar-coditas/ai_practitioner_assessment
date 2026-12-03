@@ -115,7 +115,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-2, PPL-5, UC-2, UC-6, PE-R2, PE-R7, PE-R11
 - **Done when:** TC-1.7 cases pass.
 
-### [ ] T-1.8 Change role (IC and self)
+### [x] T-1.8 Change role (IC and self)
 - **Depends on:** T-1.7
 - **Files:** `apps/api/src/modules/people/{people.routes.ts,people.controller.ts,people.service.ts}`
 - **Do:** `PATCH /participants/:userId`; IC path and self path (P8, P10); no-op on same role (PE-R15).

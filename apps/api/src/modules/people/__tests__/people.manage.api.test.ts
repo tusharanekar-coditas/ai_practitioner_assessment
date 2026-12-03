@@ -189,3 +189,126 @@ describe('IC removes a participant (UC-6)', () => {
     await expectNoSideEffects(w.inc.id, before);
   });
 });
+
+const patch = async (user: TestUser, incidentId: string, userId: string, body: object) =>
+  (await loginAs(app, user)).patch(`${API}/incidents/${incidentId}/participants/${userId}`).send(body);
+
+describe('change role (UC-3, UC-4)', () => {
+  it('TC-1.8-01 the IC sets a Responder to COMMS_LEAD: row, roleSince, entry and event', async () => {
+    const res = await patch(w.ic, w.inc.id, w.resp.id, { role: 'COMMS_LEAD' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ userId: w.resp.id, role: 'COMMS_LEAD' });
+    expect(new Date(res.body.roleSince).getTime()).toBeGreaterThan(new Date(res.body.joinedAt).getTime() - 1);
+    expect(await timelineOf(w.inc.id, PEOPLE_TYPES)).toEqual([
+      {
+        type: 'PARTICIPANT_ROLE_CHANGED',
+        actorId: w.ic.id,
+        details: { user: { id: w.resp.id, name: w.resp.name }, from: 'RESPONDER', to: 'COMMS_LEAD' },
+      },
+    ]);
+    const events = capture.withPrefix('participant.');
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      event: 'participant.role-changed',
+      payload: {
+        incidentId: w.inc.id,
+        actorId: w.ic.id,
+        userId: w.resp.id,
+        from: 'RESPONDER',
+        to: 'COMMS_LEAD',
+      },
+    });
+  });
+
+  it('TC-1.8-02 the role a participant already holds is a no-op: 200, roleSince unchanged, nothing written', async () => {
+    const before = await rolesOf(w.inc.id);
+    const res = await patch(w.ic, w.inc.id, w.obs.id, { role: 'OBSERVER' });
+    expect(res.status).toBe(200);
+    expect(res.body.role).toBe('OBSERVER');
+    await expectNoSideEffects(w.inc.id, before);
+  });
+
+  it('TC-1.8-03 role COMMANDER is 400', async () => {
+    const res = await patch(w.ic, w.inc.id, w.resp.id, { role: 'COMMANDER' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('TC-1.8-04 a target who is not a participant is 404 PARTICIPANT_NOT_FOUND', async () => {
+    const res = await patch(w.ic, w.inc.id, w.outsider.id, { role: 'RESPONDER' });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('PARTICIPANT_NOT_FOUND');
+  });
+
+  it('TC-1.8-05 an Observer and an Admin who is not IC cannot change someone else: 403', async () => {
+    for (const caller of [w.obs, w.admin]) {
+      const res = await patch(caller, w.inc.id, w.resp.id, { role: 'OBSERVER' });
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    }
+  });
+
+  it('TC-1.8-06 the IC changing their own role is 409 COMMANDER_MUST_HAND_OFF, Comms Lead included (P8)', async () => {
+    const before = await rolesOf(w.inc.id);
+    for (const role of ['RESPONDER', 'COMMS_LEAD']) {
+      const res = await patch(w.ic, w.inc.id, w.ic.id, { role });
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('COMMANDER_MUST_HAND_OFF');
+    }
+    await expectNoSideEffects(w.inc.id, before);
+  });
+
+  it('TC-1.8-07 a deactivated participant cannot get a new role: 409 USER_INACTIVE', async () => {
+    const res = await patch(w.ic, w.inc.id, w.gone.id, { role: 'OBSERVER' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('USER_INACTIVE');
+  });
+
+  it('TC-1.8-08 COMMS_LEAD while someone holds it is 409 COMMS_LEAD_TAKEN', async () => {
+    await addParticipant(w.inc.id, w.cl.id, 'COMMS_LEAD', { addedById: w.ic.id });
+    const res = await patch(w.ic, w.inc.id, w.resp.id, { role: 'COMMS_LEAD' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('COMMS_LEAD_TAKEN');
+  });
+
+  it('TC-1.8-09 a CLOSED incident is 409 INCIDENT_CLOSED', async () => {
+    const res = await patch(w.ic, w.closedInc.id, w.resp.id, { role: 'OBSERVER' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('INCIDENT_CLOSED');
+  });
+
+  it('TC-1.8-10 a participant switches themself between Responder and Observer; the entry names them', async () => {
+    const down = await patch(w.resp, w.inc.id, w.resp.id, { role: 'OBSERVER' });
+    expect(down.status).toBe(200);
+    const up = await patch(w.obs, w.inc.id, w.obs.id, { role: 'RESPONDER' });
+    expect(up.status).toBe(200);
+    const entries = await timelineOf(w.inc.id, ['PARTICIPANT_ROLE_CHANGED']);
+    expect(entries.map((e) => e.actorId)).toEqual([w.resp.id, w.obs.id]);
+  });
+
+  it('TC-1.8-11 a Comms Lead steps down, which frees the slot for the IC to fill', async () => {
+    await addParticipant(w.inc.id, w.cl.id, 'COMMS_LEAD', { addedById: w.ic.id });
+    const down = await patch(w.cl, w.inc.id, w.cl.id, { role: 'RESPONDER' });
+    expect(down.status).toBe(200);
+    const next = await patch(w.ic, w.inc.id, w.resp2.id, { role: 'COMMS_LEAD' });
+    expect(next.status).toBe(200);
+  });
+
+  it('TC-1.8-12 nobody promotes themself to COMMS_LEAD: 403', async () => {
+    const res = await patch(w.resp, w.inc.id, w.resp.id, { role: 'COMMS_LEAD' });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('TC-1.8-13 a non-participant changing their own role is 404 PARTICIPANT_NOT_FOUND', async () => {
+    const res = await patch(w.outsider, w.inc.id, w.outsider.id, { role: 'RESPONDER' });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('PARTICIPANT_NOT_FOUND');
+  });
+
+  it('TC-1.8-14 check order: a non-participant target is 404 before the 403 of a non-IC caller', async () => {
+    const res = await patch(w.obs, w.inc.id, w.outsider.id, { role: 'RESPONDER' });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('PARTICIPANT_NOT_FOUND');
+  });
+});
