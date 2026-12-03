@@ -1,4 +1,4 @@
-import type { IncidentStatus, Severity, TimelineEntryType } from '@im/shared';
+import type { IncidentStatus, ParticipantEvents, Severity, TimelineEntryType } from '@im/shared';
 import { EventEmitter } from 'node:events';
 
 /** Fields every incident-scoped event carries (contract C5). No free text. `occurredAt` is ISO 8601 UTC. */
@@ -38,6 +38,18 @@ export interface DomainEventMap {
     severity: Severity;
     status: IncidentStatus;
   };
+  /** people: a user joined as Responder or Observer (UC-1). */
+  'participant.joined': IncidentEventBase & ParticipantEvents['participant.joined'];
+  /** people: the IC added a user (UC-2). */
+  'participant.added': IncidentEventBase & ParticipantEvents['participant.added'];
+  /** people: a role changed, by the IC or by the participant (UC-3, UC-4). */
+  'participant.role-changed': IncidentEventBase & ParticipantEvents['participant.role-changed'];
+  /** people: a participant left (UC-5). */
+  'participant.left': IncidentEventBase & ParticipantEvents['participant.left'];
+  /** people: the IC removed a participant (UC-6). */
+  'participant.removed': IncidentEventBase & ParticipantEvents['participant.removed'];
+  /** people: hand-off or Admin reassign (UC-7). The only event of that change. */
+  'participant.commander-changed': IncidentEventBase & ParticipantEvents['participant.commander-changed'];
   /** timeline-postmortem: one entry was recorded (auto or note). Queued by `timelineService.record`. */
   'timeline.entry-created': IncidentEventBase & { entryId: string; type: TimelineEntryType };
 }

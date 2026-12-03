@@ -87,7 +87,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PE-R1 – PE-R3, PE-R6 – PE-R12, PE-R15, NFR-5
 - **Done when:** TC-1.3 unit tests pass with 100% branch coverage of this file.
 
-### [ ] T-1.4 Write skeleton, events and timeline wiring
+### [x] T-1.4 Write skeleton, events and timeline wiring
 - **Depends on:** T-1.1, T-1.3
 - **Files:** `apps/api/src/modules/people/{people.service.ts,people.events.ts}`, `apps/api/src/common/event-bus.ts` (event map entries only)
 - **Do:** `runParticipantWrite` per plan §4.5 (lock → load state → body → commit → after-commit emit; `P2002` on `Participant` → `409 CONCURRENT_UPDATE`); add the six events to the typed bus map; confirm `timelineService.record` accepts the six people types with the timeline spec §4.1 `details` (raise with `timeline-postmortem` owner if not); `UserRef` snapshot helper.

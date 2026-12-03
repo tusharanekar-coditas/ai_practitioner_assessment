@@ -60,6 +60,12 @@ const EVENT_NAMES: DomainEventName[] = [
   'incident.status-changed',
   'incident.details-updated',
   'timeline.entry-created',
+  'participant.joined',
+  'participant.added',
+  'participant.role-changed',
+  'participant.left',
+  'participant.removed',
+  'participant.commander-changed',
 ];
 
 export interface CapturedEvent {

@@ -1,11 +1,17 @@
-import type { IncidentRole, UserSummary } from '@im/shared';
-import { formatIncidentNumber } from '@im/shared';
+import type { IncidentRole, UserRef, UserSummary } from '@im/shared';
+import { formatIncidentNumber, PeopleErrorCode } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
-import type { Tx } from '../../common/db';
-import { forbidden } from '../../common/errors';
+import type { Logger } from 'pino';
+import type { Clock } from '../../common/clock';
+import type { Tx, TransactionRunner } from '../../common/db';
+import { isPrismaError, UNIQUE_VIOLATION } from '../../common/db';
+import type { PendingEvents } from '../../common/event-bus';
+import { conflict, forbidden } from '../../common/errors';
 import type { CommanderCheck } from '../auth/ports/commander-check';
 import type { UserService } from '../auth/users.service';
-import { participantsRepository as repo } from './participants.repository';
+import type { IncidentCore, IncidentService } from '../incidents';
+import type { ParticipantState } from './people.domain';
+import { peopleRepository as repo } from './people.repository';
 
 /**
  * Early part of `participantService` (CONTEXT.md section 10 C3, people spec section 9.3): the read functions other
@@ -88,4 +94,70 @@ export function createParticipantService(deps: ParticipantServiceDeps): Particip
     },
   };
   return service;
+}
+
+// ---- Write skeleton (people plan section 4.5) ----
+
+/** The logged-in user performing a write (`req.user`). */
+export type Actor = Express.AuthUser;
+
+/** What a write flow body gets: everything is read under the incident row lock, in the same transaction. */
+export interface WriteContext {
+  tx: Tx;
+  /** The after-commit queue of this transaction: queue people events here. */
+  events: PendingEvents;
+  actor: Actor;
+  /** The incident, read after taking its lock. No status check yet: the body calls `assertWritable` at the right step. */
+  incident: IncidentCore;
+  /** Current participants (with account state), fresh under the lock. */
+  ps: ParticipantState[];
+  /** One instant for the whole change: row timestamps, the timeline entry and the event. */
+  now: Date;
+}
+
+export type ParticipantWriteRunner = <T>(
+  incidentId: string,
+  actor: Actor,
+  body: (ctx: WriteContext) => Promise<T>,
+) => Promise<T>;
+
+export interface ParticipantWriteRunnerDeps {
+  transactions: TransactionRunner;
+  incidentService: Pick<IncidentService, 'lockForUpdate'>;
+  clock: Clock;
+  logger: Logger;
+}
+
+/** `{ id, name }` snapshot of a person for timeline `details` (contract C4). */
+export const userRef = (u: { id: string; name: string }): UserRef => ({ id: u.id, name: u.name });
+
+/**
+ * The one way every people write starts and ends, so the check order (C1) and PE-R13 / PE-R14 cannot drift:
+ * one transaction, lock the incident row (`404`), load the participants under the lock, run the flow body, commit,
+ * then the after-commit queue emits the events. A unique-index violation (`P2002`) means two writers raced past
+ * the lock: nothing is kept and the caller gets `409 CONCURRENT_UPDATE`, which is safe to retry.
+ */
+export function createParticipantWriteRunner(deps: ParticipantWriteRunnerDeps): ParticipantWriteRunner {
+  const { transactions, incidentService, clock, logger } = deps;
+  return async (incidentId, actor, body) => {
+    try {
+      return await transactions.run(async (tx, events) => {
+        const incident = await incidentService.lockForUpdate(tx, incidentId);
+        const ps = await repo.loadState(tx, incidentId);
+        return body({ tx, events, actor, incident, ps, now: clock() });
+      });
+    } catch (err) {
+      if (isPrismaError(err, UNIQUE_VIOLATION)) {
+        logger.warn(
+          { event: 'participant.concurrent-update', actorId: actor.id, incidentId },
+          'Concurrent people change',
+        );
+        throw conflict(
+          PeopleErrorCode.CONCURRENT_UPDATE,
+          'Someone else changed people on this incident. Try again',
+        );
+      }
+      throw err;
+    }
+  };
 }
