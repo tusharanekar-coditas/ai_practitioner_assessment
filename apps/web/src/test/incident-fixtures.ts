@@ -1,4 +1,5 @@
 import type {
+  ParticipantView,
   IncidentDetail,
   IncidentSummary,
   IncidentViewer,
@@ -95,5 +96,24 @@ export function page<T>(items: T[], overrides: { total?: number; page?: number; 
     total: overrides.total ?? items.length,
     page: overrides.page ?? 1,
     pageSize: overrides.pageSize ?? 20,
+  };
+}
+
+let participantCounter = 0;
+
+/** A `ParticipantView`. Each call without a `userId` makes a new person. */
+export function makeParticipant(overrides: Partial<ParticipantView> = {}): ParticipantView {
+  participantCounter += 1;
+  const n = String(participantCounter).padStart(12, '0');
+  return {
+    userId: `dddddddd-0000-4000-8000-${n}`,
+    name: `Person ${participantCounter}`,
+    email: `person${participantCounter}@example.test`,
+    isActive: true,
+    role: 'RESPONDER',
+    joinedAt: '2026-12-03T10:00:00.000Z',
+    roleSince: '2026-12-03T10:00:00.000Z',
+    addedBy: { id: IC_USER.id, name: IC_USER.name },
+    ...overrides,
   };
 }

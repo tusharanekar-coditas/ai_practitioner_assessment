@@ -147,7 +147,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 
 ## Phase 2 — People Frontend (plan §5)
 
-### [ ] T-2.1 People API, hooks and pure helpers
+### [x] T-2.1 People API, hooks and pure helpers
 - **Depends on:** T-1.9
 - **Files:** `apps/web/src/features/people/{api.ts,hooks/useParticipants.ts,hooks/useParticipantMutations.ts,groupParticipants.ts,errorMessages.ts}`
 - **Do:** calls via `lib/api.ts`; `useParticipants(id)` (`pageSize=100`, key `['incidents','detail',id,'participants']`); six mutations with invalidation per plan §5.3; `groupParticipants`; error code → message map.

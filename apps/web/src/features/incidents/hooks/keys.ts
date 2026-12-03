@@ -10,6 +10,8 @@ export const incidentKeys = {
   detail: (ref: string) => ['incidents', 'detail', ref] as const,
   timeline: (id: string, order: 'asc' | 'desc' = 'asc') =>
     ['incidents', 'detail', id, 'timeline', { order }] as const,
+  /** people: `['incidents','detail',id,'participants']` (contract C6). */
+  participants: (id: string) => ['incidents', 'detail', id, 'participants'] as const,
   timelineAll: (id: string) => ['incidents', 'detail', id, 'timeline'] as const,
   dashboard: () => ['dashboard'] as const,
 };
