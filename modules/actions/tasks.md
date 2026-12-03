@@ -101,7 +101,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** ACT-5, INC-8, UC-4 – UC-6, AC-R1, AC-R16, AC-R17, C2
 - **Done when:** TC-2.7 cases pass.
 
-### [ ] T-2.8 Ports: `createFollowUp`, `listByPostmortem`, `listByIncident`
+### [x] T-2.8 Ports: `createFollowUp`, `listByPostmortem`, `listByIncident`
 - **Depends on:** T-2.4, T-2.7
 - **Files:** `apps/api/src/modules/actions/actions.service.ts`, `apps/api/src/modules/actions/index.ts` (exports `actionService`)
 - **Do:** ports per plan §4.6: `createFollowUp` runs inside the caller's `tx` and queues on the caller's after-commit queue; `listByPostmortem(postmortemId, { viewerId? })`; `listByIncident(incidentId, filters, { viewerId? })`.

@@ -8,5 +8,6 @@ export type {
   ActionWriteContext,
   ActionWriteRunner,
   ActionWriteRunnerDeps,
+  FollowUpInput,
 } from './actions.service';
 export { createActionService, createActionWriteRunner } from './actions.service';

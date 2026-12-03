@@ -11,11 +11,18 @@ import type {
   IncidentRole,
   UpdateActionItemInput,
 } from '@im/shared';
-import { ActionErrorCode, ErrorCode, IncidentErrorCode } from '@im/shared';
+import {
+  ActionErrorCode,
+  createFollowUpInputSchema,
+  DEFAULT_PAGE_SIZE,
+  ErrorCode,
+  IncidentErrorCode,
+} from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
 import type { Clock } from '../../common/clock';
 import type { Tx, TransactionRunner } from '../../common/db';
+import { pendingEventsFor } from '../../common/db';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../common/errors';
 import type { PendingEvents } from '../../common/event-bus';
 import type { UserService } from '../auth/users.service';
@@ -38,7 +45,7 @@ import type { ActionRecord, ActionViewRow } from './actions.repository';
 import { actionsRepository as repo } from './actions.repository';
 
 /** The logged-in user performing a write (`req.user`). */
-export type Actor = Express.AuthUser;
+export type Actor = Pick<Express.AuthUser, 'id'>;
 
 // ---- Write skeleton (plan section 4.3) ----
 
@@ -186,10 +193,38 @@ export interface ActionService {
   get(viewer: Actor, actionId: string): Promise<ActionItemView>;
   /** UC-6. The actions the viewer owns, across all incidents. */
   listMine(viewer: Actor, query: MyActionItemQuery): Promise<Paginated<ActionItemView>>;
+  // ---- Ports for other modules (spec section 9.1, contract C3) ----
+
+  /**
+   * UC-8 (PM-3). Creates a `FOLLOW_UP` linked to a postmortem inside the caller's transaction (`tx` first, it must come
+   * from `TransactionRunner.run`). Same checks as `create`; the timeline entry and `action.created` ride on the caller's
+   * commit. The caller guarantees the postmortem belongs to the incident and may be edited.
+   */
+  createFollowUp(tx: Tx, input: FollowUpInput): Promise<ActionItemView>;
+  /** The follow-ups of a postmortem in display order. Permissions are for `viewerId`, all `false` without one. */
+  listByPostmortem(postmortemId: string, opts?: { viewerId?: string }): Promise<ActionItemView[]>;
+  /** UC-4 for server-side callers. `404` for an unknown incident. */
+  listByIncident(
+    incidentId: string,
+    filters?: Partial<ActionItemQuery>,
+    opts?: { viewerId?: string },
+  ): Promise<Paginated<ActionItemView>>;
+
   /** UC-3. The owner or the IC edits title, description, due date and owner. No real change is a no-op `200`. */
   update(actor: Actor, actionId: string, input: UpdateActionItemInput): Promise<ActionItemView>;
   /** UC-2. The owner or the IC. Same status is a no-op `200`. */
   changeStatus(actor: Actor, actionId: string, input: ChangeActionStatusInput): Promise<ActionItemView>;
+}
+
+/** Input of `createFollowUp`: the create shape without `type`, plus where it belongs and who asks. */
+export interface FollowUpInput {
+  incidentId: string;
+  postmortemId: string;
+  title: string;
+  description?: string | null;
+  ownerId: string;
+  dueDate?: string | null;
+  actorId: string;
 }
 
 /** Roles that may create actions (AC-R2). Observers are read-only. */
@@ -386,24 +421,55 @@ export function createActionService(deps: ActionServiceDeps): ActionService {
     return { actionId: action.id, event: { name: 'action.updated', fields: diff.fields } };
   }
 
+  async function listByIncident(
+    incidentId: string,
+    filters: Partial<ActionItemQuery> = {},
+    opts: { viewerId?: string } = {},
+  ): Promise<Paginated<ActionItemView>> {
+    await incidentService.getIncidentOrThrow(incidentId);
+    const viewerId = opts.viewerId ?? null;
+    const role = viewerId ? await participantService.getRole(incidentId, viewerId) : null;
+    const page = filters.page ?? 1;
+    const pageSize = filters.pageSize ?? DEFAULT_PAGE_SIZE;
+    const { rows, total } = await repo.listByIncident(
+      prisma,
+      incidentId,
+      { status: filters.status, type: filters.type },
+      { page, pageSize },
+    );
+    return { items: rows.map((row) => toView(row, viewerId, role)), total, page, pageSize };
+  }
+
   return {
     write,
 
-    async listForIncident(viewer, incidentId, query) {
-      await incidentService.getIncidentOrThrow(incidentId);
-      const role = await participantService.getRole(incidentId, viewer.id);
-      const { rows, total } = await repo.listByIncident(
-        prisma,
-        incidentId,
-        { status: query.status, type: query.type },
-        query,
+    listForIncident(viewer, incidentId, query) {
+      return listByIncident(incidentId, query, { viewerId: viewer.id });
+    },
+
+    listByIncident,
+
+    async listByPostmortem(postmortemId, opts = {}) {
+      const rows = await repo.listByPostmortem(prisma, postmortemId);
+      // A postmortem belongs to one incident, so one role lookup serves every row (A11).
+      const first = rows[0];
+      const viewerId = opts.viewerId ?? null;
+      const role = first && viewerId ? await participantService.getRole(first.incident.id, viewerId) : null;
+      return rows.map((row) => toView(row, viewerId, role));
+    },
+
+    async createFollowUp(tx, input) {
+      const events = pendingEventsFor(tx);
+      if (!events) {
+        throw new Error('createFollowUp must run inside TransactionRunner.run (no after-commit queue found)');
+      }
+      const { incidentId, postmortemId, actorId, ...fields } = input;
+      // `.strict()`: a `type` (or any other stray key) is a 400, not silently ignored (AC-R4).
+      const body = createFollowUpInputSchema.parse(fields);
+      const { actionId } = await write.inTransaction(tx, events, { id: actorId }, { incidentId }, (ctx) =>
+        createBody(ctx, body, { type: 'FOLLOW_UP', postmortemId }),
       );
-      return {
-        items: rows.map((row) => toView(row, viewer.id, role)),
-        total,
-        page: query.page,
-        pageSize: query.pageSize,
-      };
+      return viewOf(actionId, actorId, tx);
     },
 
     get(viewer, actionId) {
