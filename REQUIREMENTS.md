@@ -1,6 +1,6 @@
 # REQUIREMENTS.md — Incident Management Product
 
-Status: **DRAFT — awaiting human approval**
+Status: **APPROVED** (2026-12-03, product owner)
 Phase: AI-DLC Phase 1 (Inception)
 Source: [`PROBLEM_STATEMENT.md`](./PROBLEM_STATEMENT.md)
 
