@@ -10,6 +10,7 @@ import { IncidentDetailPage } from '@/features/incidents/detail/IncidentDetailPa
 import { IncidentListPage } from '@/features/incidents/IncidentListPage';
 // Importing a feature registers its panel in its slot of the incident page.
 import '@/features/actions';
+import { MyActionsPage } from '@/features/actions/MyActionsPage';
 import '@/features/people';
 import { ServicesAdminPage } from '@/features/services/ServicesAdminPage';
 import { UsersAdminPage } from '@/features/users/UsersAdminPage';
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
               { path: '/incidents', element: <IncidentListPage /> },
               { path: '/incidents/new', element: <DeclareIncidentPage /> },
               { path: '/incidents/:number', element: <IncidentDetailPage /> },
+              { path: '/my-actions', element: <MyActionsPage /> },
               {
                 path: '/admin/services',
                 element: <RequireAdmin />,

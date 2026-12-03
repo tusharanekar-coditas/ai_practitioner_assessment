@@ -140,7 +140,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** ACT-1, ACT-2, ACT-4, UC-1 – UC-3, AC-R15
 - **Done when:** TC-3.3 cases pass.
 
-### [ ] T-3.4 My actions page
+### [x] T-3.4 My actions page
 - **Depends on:** T-3.1
 - **Files:** `apps/web/src/features/actions/{MyActionsPage.tsx,register.ts}`, app router / nav registration
 - **Do:** route `/my-actions` and nav link; table with incident link, incident status, type, status, due date, Overdue; filters (status default Open + In progress, type, Overdue only → `dueBefore = localToday()`); sort; inline status change; read-only marker for Closed incidents except follow-up status.
