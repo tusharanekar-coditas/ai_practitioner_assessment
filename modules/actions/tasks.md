@@ -27,7 +27,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 
 ## Phase 1 — Shared Contract and Data Model (plan §3)
 
-### [ ] T-1.1 Shared enums, transitions, overdue and calendar dates
+### [x] T-1.1 Shared enums, transitions, overdue and calendar dates
 - **Depends on:** incidents shared package tasks
 - **Files:** `packages/shared/src/actions/{enums.ts,transitions.ts,overdue.ts,calendar-date.ts}`, `packages/shared/src/index.ts`
 - **Do:** `ActionStatus` (if missing), `ActionType` (if missing), `ACTION_TRANSITIONS`, `canTransition`, `allowedNextActionStatuses`, `isOpenAction`, `isOverdue`, `calendarDateSchema`, `toDbDate`, `fromDbDate` (plan §3.1, A6).
