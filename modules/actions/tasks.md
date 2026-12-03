@@ -133,7 +133,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** INC-8, ACT-3, ACT-6, UC-7, UC-9, NFR-4, NFR-6
 - **Done when:** TC-3.2 cases pass.
 
-### [ ] T-3.3 Create / edit dialog and status menu
+### [x] T-3.3 Create / edit dialog and status menu
 - **Depends on:** T-3.2
 - **Files:** `apps/web/src/features/actions/{ActionFormDialog.tsx,ActionStatusMenu.tsx,ActionsPanel.tsx,ActionRow.tsx}`
 - **Do:** "Add action" for IC / Comms Lead / Responder while not Closed; dialog with title, type (create only), owner picker (`['users',q]`), description, due date with past-date warning; Edit when `permissions.canEdit`; status menu with `allowedNextActionStatuses` when `permissions.canChangeStatus`; server errors shown + refetch.
