@@ -2,7 +2,10 @@ import { useParams } from 'react-router-dom';
 import { ApiError } from '@/lib/api';
 import { useIncident } from '../hooks/useIncident';
 import { IncidentSlot } from '../slots';
+import { TimelineList } from '@/features/timeline/TimelineList';
 import { IncidentHeader } from './IncidentHeader';
+import { ServicesPanel } from './ServicesPanel';
+import { SummaryPanel } from './SummaryPanel';
 
 /** Shown in the `people` slot until the `people` module registers its panel: only the IC (spec section 9.1). */
 function PeopleFallback({ commanderName }: { commanderName: string }) {
@@ -49,6 +52,8 @@ export function IncidentDetailPage() {
         </p>
       )}
       <IncidentHeader incident={incident} />
+      <SummaryPanel key={incident.updatedAt} incident={incident} />
+      <ServicesPanel incident={incident} />
       <IncidentSlot
         name="people"
         incident={incident}
@@ -57,6 +62,11 @@ export function IncidentDetailPage() {
       <IncidentSlot name="actions" incident={incident} />
       <IncidentSlot name="updates" incident={incident} />
       <IncidentSlot name="postmortem" incident={incident} />
+      <IncidentSlot
+        name="timeline"
+        incident={incident}
+        fallback={<TimelineList incidentId={incident.id} />}
+      />
     </article>
   );
 }

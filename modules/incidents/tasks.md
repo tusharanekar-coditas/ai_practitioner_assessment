@@ -256,7 +256,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** component tests pass.
 - **Commit:** `feat(incidents): add incident detail header and lifecycle controls [T-4.5]`
 
-### [ ] T-4.6 Detail page: summary, services and timeline
+### [x] T-4.6 Detail page: summary, services and timeline
 - **Depends on:** T-4.5, T-3.7
 - **Files:** `apps/web/src/features/incidents/detail/{SummaryPanel.tsx,ServicesPanel.tsx,EditServicesDialog.tsx}`, `apps/web/src/features/timeline/TimelineList.tsx`
 - **Do:** inline title/summary edit when `canEdit`; services panel with archived tag and edit dialog; read-only timeline list (local time, actor or "System", `formatTimelineEntry`) as default `timeline` slot.
