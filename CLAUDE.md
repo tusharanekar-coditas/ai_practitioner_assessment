@@ -57,6 +57,14 @@ operations.md      # deployment and monitoring
 /modules/<name>/   # spec.md, plan.md, tasks.md, testcases.md
 ```
 
+## Git Workflow
+
+- **No worktrees.** Do not create git worktrees (no `EnterWorktree`, no `git worktree add`). Work directly in the main checkout.
+- **Commit and push straight to `main`.** No feature branches or pull requests unless the user asks for one.
+- Commit each approved file (or each implementation task) on its own, with a Conventional Commits message, e.g. `docs(auth): add auth module spec`, `feat(auth): add login endpoint [T-1.8]`.
+- Pull (`git pull --ff-only`) before starting work and push after each commit. Never force-push.
+- Session exports go in `sessions/sessN.md` and are committed to `main` in order (`sess1`, `sess2`, ...).
+
 ## Working Agreement
 
 - If a requirement is unclear at any step, stop and ask.

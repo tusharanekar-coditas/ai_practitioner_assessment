@@ -21,7 +21,7 @@ Continues the clarification log in `REQUIREMENTS.md` (Q1–Q8).
 | Q13 | Frontend tooling / UI? | React + Vite, Tailwind CSS + shadcn/ui |
 | Q14 | Repo layout? | Monorepo with npm workspaces: `apps/api`, `apps/web`, `packages/shared` |
 | Q15 | Testing? | Vitest (unit + integration), Supertest (API), Playwright (end-to-end) |
-| Q16 | Branching? | Keep stacking on `worktree-problem-statement` until merged; one branch per module after that |
+| Q16 | Branching? | No worktrees or feature branches. Commit and push directly to `main` (changed by product owner 2026-12-03; see `CLAUDE.md` Git Workflow) |
 
 ## 2. Tech Stack
 
