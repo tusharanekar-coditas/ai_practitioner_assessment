@@ -182,7 +182,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-3, PPL-7, UC-7
 - **Done when:** TC-2.5 cases pass.
 
-### [ ] T-2.6 End-to-end journeys
+### [x] T-2.6 End-to-end journeys
 - **Depends on:** T-2.5, T-1.11
 - **Files:** `e2e/people.spec.ts`
 - **Do:** journeys in plan §6 plus Admin reassign and Closed read-only.
