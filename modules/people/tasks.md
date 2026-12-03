@@ -27,7 +27,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 
 ## Phase E — Early Participant (plan §3)
 
-### [ ] T-E.1 `IncidentRole` and minimal `Participant` model
+### [x] T-E.1 `IncidentRole` and minimal `Participant` model
 - **Depends on:** `incidents` data model task (`Incident` exists), auth T-1.1
 - **Files:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/*_participants_minimal/migration.sql`, `packages/shared/src/people/enums.ts`, `packages/shared/src/index.ts`
 - **Do:** `IncidentRole` enum in role order; `Participant` model per plan §3.1 (`@@unique([incidentId, userId])`, `@@index([userId, role])`); raw SQL `participants_one_commander` partial unique index in the same migration; export `IncidentRole` from `@im/shared`.
