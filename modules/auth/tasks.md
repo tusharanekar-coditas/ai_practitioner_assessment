@@ -134,7 +134,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** AUTH-1, AUTH-3, AU-R1, AU-R3, AU-R4, AU-R5, AU-R6, UC-1 – UC-4
 - **Done when:** UC-1 – UC-4 tests pass, including generic error, lock + `Retry-After`, session regeneration, expired session = 401, foreign `Origin` = 403.
 
-### [ ] T-1.9 Change own password
+### [x] T-1.9 Change own password
 - **Depends on:** T-1.8
 - **Files:** `apps/api/src/modules/auth/{auth.routes.ts,auth.controller.ts,auth.service.ts}`
 - **Do:** `POST /auth/change-password` per plan §4.6.

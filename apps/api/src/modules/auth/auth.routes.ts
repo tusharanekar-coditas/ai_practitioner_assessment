@@ -1,4 +1,4 @@
-import { loginSchema } from '@im/shared';
+import { changePasswordSchema, loginSchema } from '@im/shared';
 import type { RequestHandler, Router } from 'express';
 import { Router as createRouter } from 'express';
 import { validate } from '../../common/validate';
@@ -16,6 +16,7 @@ export function createAuthRouter(controller: AuthController, requireAuth: Reques
 
   router.use(requireAuth);
   router.get('/me', controller.me);
+  router.post('/change-password', validate({ body: changePasswordSchema }), controller.changePassword);
 
   return router;
 }

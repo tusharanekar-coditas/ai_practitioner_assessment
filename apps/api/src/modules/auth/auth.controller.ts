@@ -1,4 +1,4 @@
-import type { LoginInput } from '@im/shared';
+import type { ChangePasswordInput, LoginInput } from '@im/shared';
 import type { CookieOptions, Request, RequestHandler } from 'express';
 import { unauthenticated } from '../../common/errors';
 import type { Config } from '../../config';
@@ -22,6 +22,7 @@ export interface AuthController {
   login: RequestHandler;
   logout: RequestHandler;
   me: RequestHandler;
+  changePassword: RequestHandler;
 }
 
 /** Parses input, calls one service, shapes the HTTP response (CONTEXT.md section 3.1). */
@@ -57,6 +58,23 @@ export function createAuthController(authService: AuthService, config: Config): 
     async me(req, res) {
       if (!req.user) throw unauthenticated();
       res.json(await authService.getMe(req.user.id));
+    },
+
+    async changePassword(req, res) {
+      if (!req.user) throw unauthenticated();
+      const { currentPassword, newPassword } = req.validated?.body as ChangePasswordInput;
+      await authService.changePassword({
+        userId: req.user.id,
+        currentPassword,
+        newPassword,
+        keepSid: req.sessionID,
+      });
+
+      // Other sessions are gone; replace the current one too, so its ID changes (AU-R8).
+      await regenerate(req);
+      req.session.userId = req.user.id;
+      await save(req);
+      res.status(204).end();
     },
   };
 }

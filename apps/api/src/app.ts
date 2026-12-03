@@ -67,7 +67,7 @@ export function createServices(deps: AppDeps): AppServices {
   const sessionService = createSessionService(prisma, sessionStore);
   const passwords = deps.passwords ?? defaultPasswordHasher;
   const throttle = createLoginThrottle({ prisma, clock, transactions });
-  const authService = createAuthService({ prisma, clock, throttle, passwords });
+  const authService = createAuthService({ prisma, clock, throttle, passwords, sessionService, transactions });
   const requireAuth = createRequireAuth(prisma);
   return {
     clock,
