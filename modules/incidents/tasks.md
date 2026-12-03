@@ -148,7 +148,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-6 tests pass, including ordering across pages and archived-service filter.
 - **Commit:** `feat(incidents): add incident list endpoint [T-3.5]`
 
-### [ ] T-3.6 Dashboard stats
+### [x] T-3.6 Dashboard stats
 - **Depends on:** T-3.3
 - **Files:** `apps/api/src/modules/incidents/{incidents.routes.ts,incidents.controller.ts,incidents.service.ts,incidents.repository.ts}`
 - **Do:** `GET /incidents/stats`, registered before `/:ref` (plan §5.4).

@@ -2,6 +2,7 @@ import type {
   DeclareIncidentInput,
   IncidentDetail,
   IncidentListQuery,
+  IncidentStats,
   IncidentSummary,
   Paginated,
 } from '@im/shared';
@@ -55,6 +56,11 @@ export interface IncidentService {
 
   // ---- Flows ----
 
+  /**
+   * UC-8. Dashboard counts: active incidents by severity (missing severities are `0`) and how many are `RESOLVED`,
+   * waiting to be closed (OQ-2). Any logged-in user.
+   */
+  stats(): Promise<IncidentStats>;
   /**
    * UC-6. Filters by status, severity and service; active incidents first, then the rest, each newest first (or
    * oldest first with `sort=createdAt:asc`). Any logged-in user (IN-R15).
@@ -121,6 +127,16 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
 
     async canView(_userId, incidentId) {
       return (await repo.exists(prisma, incidentId)) ? 'OK' : 'NOT_FOUND';
+    },
+
+    async stats() {
+      const { bySeverity, resolvedAwaitingClose } = await repo.countForStats(prisma);
+      const active = { SEV1: 0, SEV2: 0, SEV3: 0, SEV4: 0, total: 0 };
+      for (const { severity, count } of bySeverity) {
+        active[severity] = count;
+        active.total += count;
+      }
+      return { active, resolvedAwaitingClose };
     },
 
     async list(query) {

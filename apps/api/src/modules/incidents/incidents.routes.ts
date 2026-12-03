@@ -15,7 +15,8 @@ export function createIncidentsRouter(controller: IncidentsController, requireAu
 
   router.get('/', validate({ query: incidentListQuerySchema }), controller.list);
   router.post('/', validate({ body: declareIncidentSchema }), controller.declare);
-  // `GET /incidents/stats` is registered before this route (see T-3.6), or `stats` would be read as a ref.
+  // Registered before `/:ref`, or `stats` would be read as a ref (plan section 5.4).
+  router.get('/stats', controller.stats);
   router.get('/:ref', validate({ params: incidentRefParamSchema }), controller.get);
 
   return router;

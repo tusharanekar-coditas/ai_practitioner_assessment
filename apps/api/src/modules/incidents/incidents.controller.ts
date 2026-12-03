@@ -7,6 +7,7 @@ export interface IncidentsController {
   declare: RequestHandler;
   get: RequestHandler;
   list: RequestHandler;
+  stats: RequestHandler;
 }
 
 function actorOf(req: Request): Express.AuthUser {
@@ -17,6 +18,10 @@ function actorOf(req: Request): Express.AuthUser {
 /** Parses input, calls one service, shapes the HTTP response (CONTEXT.md section 3.1). */
 export function createIncidentsController(incidentService: IncidentService): IncidentsController {
   return {
+    async stats(_req, res) {
+      res.json(await incidentService.stats());
+    },
+
     async list(req, res) {
       res.json(await incidentService.list(req.validated?.query as IncidentListQuery));
     },

@@ -122,6 +122,24 @@ export const incidentsRepository = {
     });
   },
 
+  /** Active incidents counted by severity, and the `RESOLVED` ones waiting to be closed (UC-8). */
+  async countForStats(
+    db: Db,
+  ): Promise<{ bySeverity: { severity: Severity; count: number }[]; resolvedAwaitingClose: number }> {
+    const [groups, resolvedAwaitingClose] = await Promise.all([
+      db.incident.groupBy({
+        by: ['severity'],
+        where: { status: { in: [...ACTIVE_STATUSES] } },
+        _count: { _all: true },
+      }),
+      db.incident.count({ where: { status: 'RESOLVED' } }),
+    ]);
+    return {
+      bySeverity: groups.map((g) => ({ severity: g.severity, count: g._count._all })),
+      resolvedAwaitingClose,
+    };
+  },
+
   async exists(db: Db, id: string): Promise<boolean> {
     return (await db.incident.count({ where: { id } })) > 0;
   },
