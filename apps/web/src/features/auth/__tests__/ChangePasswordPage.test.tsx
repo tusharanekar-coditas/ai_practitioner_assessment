@@ -28,7 +28,7 @@ describe('ChangePasswordPage', () => {
 
     await fill('old-password-1', 'new-password-1', 'new-password-1');
 
-    expect(await screen.findByRole('heading', { name: 'Incident Management' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     expect(getUrl()).toBe('/');
     expect(toast.success).toHaveBeenCalledWith('Password changed');
     expect(server.callsTo('POST', '/auth/change-password')[0]?.body).toEqual({
@@ -37,7 +37,7 @@ describe('ChangePasswordPage', () => {
     });
   });
 
-  it('a forced change ends on the home page, not back on the form', async () => {
+  it('a forced change ends on the dashboard, not back on the form', async () => {
     let mustChange = true;
     mockApi({
       'GET /auth/me': () => ({ body: makeUser({ mustChangePassword: mustChange }) }),
@@ -48,7 +48,7 @@ describe('ChangePasswordPage', () => {
     });
     const { getUrl } = renderApp('/account/password');
     await fill('temp-password-1', 'new-password-1', 'new-password-1');
-    expect(await screen.findByRole('heading', { name: 'Incident Management' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     expect(getUrl()).toBe('/');
   });
 

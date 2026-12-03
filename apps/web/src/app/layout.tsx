@@ -39,7 +39,9 @@ export function Layout() {
           </Link>
           {user && !forced && (
             <nav aria-label="Main" className="flex items-center gap-1">
-              <NavItem to="/">Home</NavItem>
+              <NavItem to="/">Dashboard</NavItem>
+              <NavItem to="/incidents">Incidents</NavItem>
+              {user.appRole === 'ADMIN' && <NavItem to="/admin/services">Services</NavItem>}
               {user.appRole === 'ADMIN' && <NavItem to="/admin/users">Users</NavItem>}
             </nav>
           )}

@@ -224,7 +224,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** hook and component tests pass.
 - **Commit:** `feat(incidents): add incident hooks, slots and shared components [T-4.1]`
 
-### [ ] T-4.2 Dashboard and navigation
+### [x] T-4.2 Dashboard and navigation
 - **Depends on:** T-4.1
 - **Files:** `apps/web/src/features/incidents/DashboardPage.tsx`, `apps/web/src/app/{router.tsx,layout.tsx}`
 - **Do:** count tiles SEV1–SEV4 + "Resolved, awaiting close"; active incidents list; "Declare incident" button; nav links Dashboard, Incidents, Services (Admins only); `/` now renders the dashboard.

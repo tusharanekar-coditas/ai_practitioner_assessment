@@ -51,10 +51,10 @@ describe('route guards', () => {
     expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument();
   });
 
-  it('a logged-in user sees the home page at /', async () => {
+  it('a logged-in user sees the dashboard at /', async () => {
     mockApi({ 'GET /auth/me': () => ({ body: makeUser() }) });
     renderApp('/');
-    expect(await screen.findByRole('heading', { name: 'Incident Management' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
   it('an unknown route shows a not-found page for a logged-in user', async () => {

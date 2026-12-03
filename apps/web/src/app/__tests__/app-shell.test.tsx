@@ -19,7 +19,7 @@ describe('app shell', () => {
     renderApp('/');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     expect(within(nav).queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
   it('TC-2.4-02 the user menu shows name and role badge, with Change password and Log out', async () => {

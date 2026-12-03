@@ -4,8 +4,9 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireAdmin } from '@/features/auth/RequireAdmin';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { RequirePasswordChanged } from '@/features/auth/RequirePasswordChanged';
+import { DashboardPage } from '@/features/incidents/DashboardPage';
 import { UsersAdminPage } from '@/features/users/UsersAdminPage';
-import { HomePage } from './home-page';
+
 import { Layout } from './layout';
 import { NotFoundPage } from './not-found-page';
 
@@ -29,7 +30,7 @@ export const routes: RouteObject[] = [
           {
             element: <RequirePasswordChanged />,
             children: [
-              { path: '/', element: <HomePage /> },
+              { path: '/', element: <DashboardPage /> },
               {
                 path: '/admin/users',
                 element: <RequireAdmin />,
