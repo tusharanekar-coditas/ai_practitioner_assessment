@@ -139,10 +139,10 @@ IDs use the module prefix. **Must** = v1 scope. **Should** = v1 if time allows.
 
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| ACT-1 | Participants create action items: title, description, owner (any user), optional due date | Must |
-| ACT-2 | Action status: Open → In Progress → Done, or Cancelled | Must |
+| ACT-1 | Participants except Observers create action items: title, description, owner (any active user), optional due date | Must |
+| ACT-2 | Action status: Open → In Progress → Done, or Cancelled. Allowed transitions are listed in `modules/actions/spec.md` §4.2 (includes step back and reopen) | Must |
 | ACT-3 | Action type: **Mitigation** (during incident) or **Follow-up** (after, from postmortem) | Must |
-| ACT-4 | Owner or IC updates action status; changes recorded on the timeline | Must |
+| ACT-4 | Owner or IC updates action status and details (title, description, owner, due date); changes recorded on the timeline | Must |
 | ACT-5 | "My actions" page: all actions owned by the logged-in user across incidents | Must |
 | ACT-6 | Overdue actions (past due date, not Done/Cancelled) are flagged | Should |
 

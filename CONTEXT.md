@@ -131,7 +131,7 @@ The detailed fields belong in each module's `spec.md`. This table fixes **which 
 | `IncidentService` | incidents | Incident ↔ affected service link |
 | `Participant` | people | User ↔ incident with one incident role |
 | `StakeholderUpdate` | communications | Message + status/severity snapshot |
-| `ActionItem` | actions | Title, owner, type, status, due date |
+| `ActionItem` | actions | Title, owner, type, status, due date, incident link, optional postmortem link |
 | `TimelineEntry` | timeline-postmortem | Append-only event log (auto + manual) |
 | `TimelineNoteRevision` | timeline-postmortem | Previous versions of edited timeline notes |
 | `Postmortem` | timeline-postmortem | Template sections + status |
@@ -166,6 +166,7 @@ Other modules write timeline entries only through the `timeline-postmortem` serv
 - Primary keys: UUID v4.
 - Incidents also get a readable number from a DB sequence, shown as `INC-0042` (INC-3).
 - All timestamps stored as `timestamptz` in UTC and sent as ISO 8601 strings with `Z`. The web app formats them in the browser's local timezone (NFR-6).
+- Calendar dates without time (e.g. action `dueDate`) are stored as Postgres `date` and sent as `YYYY-MM-DD`, with no timezone. They are compared with the viewer's local date.
 
 ### 6.4 REST API
 

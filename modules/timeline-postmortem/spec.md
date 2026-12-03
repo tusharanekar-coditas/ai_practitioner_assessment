@@ -63,7 +63,7 @@ These decisions follow directly from approved files. The open points in §11 wer
 | `PARTICIPANT_REMOVED` | people | IC removes a user (IC is the actor) | `{ user: UserRef, role: IncidentRole }` |
 | `COMMANDER_CHANGED` | people | PPL-3 (handoff; one entry only, no role-changed entries) | `{ from: UserRef, to: UserRef, formerCommanderRole: IncidentRole }` |
 | `ACTION_CREATED` | actions | ACT-1, PM-3 | `{ actionItemId, title, type: ActionType, owner: UserRef, dueDate: string \| null, postmortemId: string \| null }` |
-| `ACTION_UPDATED` | actions | ACT-4 | `{ actionItemId, title, changes: { status?: { from, to }, owner?: { from: UserRef, to: UserRef }, dueDate?: { from, to }, title?: { from, to } } }` |
+| `ACTION_UPDATED` | actions | ACT-4 | `{ actionItemId, title, changes: { status?: { from, to }, owner?: { from: UserRef, to: UserRef }, dueDate?: { from, to }, title?: { from, to }, description?: { changed: true } } }` (`description` added 2026-12-03, actions spec §11 item 7: text is never copied) |
 | `STAKEHOLDER_UPDATE_POSTED` | communications | COM-1 | `{ stakeholderUpdateId, message, status: IncidentStatus, severity: Severity }` |
 | `NOTE` | this module | TL-2 | `{}` (text lives in `body`) |
 | `POSTMORTEM_CREATED` | this module | PM-1 | `{ postmortemId }` |

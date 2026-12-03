@@ -1,6 +1,6 @@
 # modules/actions/spec.md — Track Actions
 
-Status: **DRAFT** (2026-12-03, awaiting product owner review)
+Status: **APPROVED** (2026-12-03, product owner: every Open Question answered with its proposed default; §11 changes applied)
 Phase: AI-DLC Phase 2 (Construction), step 1 of 4
 Refers to: [`CONTEXT.md`](../../CONTEXT.md) (approved), [`REQUIREMENTS.md`](../../REQUIREMENTS.md) §6.5, PM-3, §7, §8 (approved), [`modules/auth/spec.md`](../auth/spec.md) (approved), cross-module contract C1–C7 (reconciliation of the module drafts; to be folded into `CONTEXT.md`)
 
@@ -189,8 +189,10 @@ Written via `timelineService.record(tx, { incidentId, type, actorId, details })`
 
 | Type | When | `details` |
 |------|------|-----------|
-| `ACTION_CREATED` | UC-1, UC-8 | `{ actionId, title, type, owner: { id, name }, dueDate, postmortemId }` |
-| `ACTION_UPDATED` | UC-2, UC-3 | `{ actionId, title, changes }`. `changes` holds only changed fields: `status { from, to }`, `title { from, to }`, `description { changed: true }` (text not copied), `owner { from: { id, name }, to: { id, name } }`, `dueDate { from, to }` |
+| `ACTION_CREATED` | UC-1, UC-8 | `{ actionItemId, title, type, owner: { id, name }, dueDate, postmortemId }` |
+| `ACTION_UPDATED` | UC-2, UC-3 | `{ actionItemId, title, changes }`. `changes` holds only changed fields: `status { from, to }`, `title { from, to }`, `description { changed: true }` (text not copied), `owner { from: { id, name }, to: { id, name } }`, `dueDate { from, to }` |
+
+Field names follow the `details` schemas in the timeline-postmortem spec §4.1, which owns them (contract C4). `title` in `ACTION_UPDATED` is the title after the change. Domain events keep `actionId` (§9.1, realtime spec E11/E12).
 
 ## 8. API Contract
 
@@ -230,7 +232,7 @@ Base path `/api/v1`. All endpoints need `requireAuth`. Errors follow `CONTEXT.md
 | Interface | Used by | Purpose |
 |-----------|---------|---------|
 | `actionService.createFollowUp(tx, { incidentId, postmortemId, title, description?, ownerId, dueDate?, actorId })` → `ActionItemView` | `timeline-postmortem` | PM-3. `tx` is required and comes first. Runs UC-8 inside the caller's transaction. `action.created` is queued on that transaction's after-commit queue |
-| `actionService.listByPostmortem(postmortemId)` → `ActionItemView[]` | `timeline-postmortem` | "Follow-up actions" section (PM-2) and Markdown export (PM-7) |
+| `actionService.listByPostmortem(postmortemId, { viewerId? })` → `ActionItemView[]` | `timeline-postmortem` | "Follow-up actions" section (PM-2) and Markdown export (PM-7). `permissions` are computed for `viewerId`; without it they are all `false` |
 | `actionService.listByIncident(incidentId, filters)` → `Paginated<ActionItemView>` | `incidents` (detail page data, if aggregated) | INC-8 |
 | Domain event `action.created` | `realtime` | `{ incidentId, actorId, occurredAt, actionId, ownerId, type, status }`. No free text (contract C5) |
 | Domain event `action.updated` | `realtime` | `{ incidentId, actorId, occurredAt, actionId, ownerId, type, status, fields }`. `fields` = changed field names from `'title' \| 'description' \| 'ownerId' \| 'dueDate' \| 'status'`. `ownerId` is the owner after the change. No free text (contract C5) |
@@ -262,9 +264,9 @@ Base path `/api/v1`. All endpoints need `requireAuth`. Errors follow `CONTEXT.md
 
 All server calls go through TanStack Query hooks with the contract C6 keys. After a successful create, edit or status change, the hook invalidates `['incidents','detail',id,'actions']` and `['actions','mine']` (prefix).
 
-## 11. Changes Needed in Approved Files (need sign-off)
+## 11. Changes Needed in Approved Files
 
-Not applied. Each needs product owner approval before it is made.
+Approved and applied 2026-12-03 (product owner: recommended answers). OQ-2 and OQ-3 defaults were accepted, so items 2 and 3 apply. Item 7 was added while writing `plan.md` (plan decision A2).
 
 1. **`REQUIREMENTS.md` §6.5 ACT-1**: change "Participants create action items ... owner (any user)" to "Participants **except Observers** create action items ... owner (any **active** user)". Matches REQUIREMENTS §4.2 (Observer is read-only) and AU-R16.
 2. **`REQUIREMENTS.md` §6.5 ACT-2**: add "Allowed transitions are listed in `modules/actions/spec.md` §4.2 (includes step back and reopen)". Only if OQ-3 default is accepted.
@@ -272,6 +274,7 @@ Not applied. Each needs product owner approval before it is made.
 4. **`CONTEXT.md` §6.3 IDs and time**: add "Calendar dates without time (e.g. action `dueDate`) are stored as Postgres `date` and sent as `YYYY-MM-DD`, with no timezone. They are compared with the viewer's local date." Needed because §6.3 now says all times are `timestamptz` (OQ-4).
 5. **`CONTEXT.md` §5 Core Entities**: `ActionItem` purpose → "Title, owner, type, status, due date, incident link, optional postmortem link". Makes the PM-3 link visible at the ownership level.
 6. Check order, view rule, service names (`incidentService`, `participantService`, `timelineService.record`, `actionService`), `TimelineEntryType` values `ACTION_CREATED`/`ACTION_UPDATED`, domain events `action.created`/`action.updated`, and query keys: Covered by the central CONTEXT.md update (contract C1–C6).
+7. **`modules/timeline-postmortem/spec.md` §4.1 `ACTION_UPDATED`**: add `description?: { changed: true }` to `changes`, so a description-only edit still writes one valid entry (AC-R10) without copying the text.
 
 ## 12. Out of Scope (this module)
 
@@ -299,9 +302,9 @@ Not applied. Each needs product owner approval before it is made.
 | NFR-1 | AC-R1, AC-R2, AC-R7, AC-R8, AC-R20 | all |
 | NFR-6 | §4.3, AC-R15 | UC-7 |
 
-## 14. Open Questions (need product owner answer)
+## 14. Open Questions (answered)
 
-The spec above assumes each proposed default. Text that depends on one is marked `(see OQ-n)`.
+Answered 2026-12-03 by the product owner: **every question takes its proposed default**. Text that depends on one is marked `(see OQ-n)`.
 
 | # | Question | Options | Proposed default |
 |---|----------|---------|------------------|
@@ -316,4 +319,4 @@ The spec above assumes each proposed default. Text that depends on one is marked
 
 ## 15. Next Step
 
-**Gate:** human approval of this `spec.md`, answers to §14 Open Questions, and sign-off on the §11 changes. Then `modules/actions/plan.md`.
+Spec approved. Next: `modules/actions/plan.md`.
