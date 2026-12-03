@@ -43,6 +43,8 @@ import type { ParticipantService } from './modules/people';
 import { createParticipantService } from './modules/people';
 import type { PostmortemGate, TimelineService } from './modules/timeline-postmortem';
 import { createTimelineService, postmortemGate as stubPostmortemGate } from './modules/timeline-postmortem';
+import { createTimelineController } from './modules/timeline-postmortem/timeline.controller';
+import { createTimelineRouter } from './modules/timeline-postmortem/timeline.routes';
 
 /** Everything `createApp` needs. Tests build the app with a test database and fakes (plan section 3.3). */
 export interface AppDeps {
@@ -206,6 +208,13 @@ export function createApp(deps: AppDeps, services: AppServices = createServices(
   api.use(
     '/incidents',
     createIncidentsRouter(createIncidentsController(services.incidentService), services.requireAuth),
+  );
+
+  api.use(
+    createTimelineRouter(
+      createTimelineController(services.timelineService, services.incidentService),
+      services.requireAuth,
+    ),
   );
 
   api.use(

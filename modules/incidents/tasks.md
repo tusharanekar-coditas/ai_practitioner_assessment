@@ -156,7 +156,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-8 tests pass.
 - **Commit:** `feat(incidents): add dashboard stats endpoint [T-3.6]`
 
-### [ ] T-3.7 Timeline read endpoint
+### [x] T-3.7 Timeline read endpoint
 - **Depends on:** T-2.3, T-3.3
 - **Files:** `apps/api/src/modules/timeline-postmortem/{timeline.routes.ts,timeline.controller.ts}`, `apps/api/src/app.ts`
 - **Do:** `GET /incidents/:id/timeline?order=&page=&pageSize=` (plan §4.1).
