@@ -1,4 +1,10 @@
-import type { IncidentStatus, ParticipantEvents, Severity, TimelineEntryType } from '@im/shared';
+import type {
+  ActionEvents,
+  IncidentStatus,
+  ParticipantEvents,
+  Severity,
+  TimelineEntryType,
+} from '@im/shared';
 import { EventEmitter } from 'node:events';
 
 /** Fields every incident-scoped event carries (contract C5). No free text. `occurredAt` is ISO 8601 UTC. */
@@ -50,6 +56,10 @@ export interface DomainEventMap {
   'participant.removed': IncidentEventBase & ParticipantEvents['participant.removed'];
   /** people: hand-off or Admin reassign (UC-7). The only event of that change. */
   'participant.commander-changed': IncidentEventBase & ParticipantEvents['participant.commander-changed'];
+  /** actions: an action was created (UC-1, UC-8). */
+  'action.created': IncidentEventBase & ActionEvents['action.created'];
+  /** actions: status or details of an action changed (UC-2, UC-3). `fields` lists what changed. */
+  'action.updated': IncidentEventBase & ActionEvents['action.updated'];
   /** timeline-postmortem: one entry was recorded (auto or note). Queued by `timelineService.record`. */
   'timeline.entry-created': IncidentEventBase & { entryId: string; type: TimelineEntryType };
 }

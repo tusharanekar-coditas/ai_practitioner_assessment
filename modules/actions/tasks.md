@@ -59,7 +59,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** AC-R6 – AC-R9, AC-R11, AC-R14, A8, A13, NFR-5
 - **Done when:** TC-2.1 unit tests pass with 100% branch coverage of this file.
 
-### [ ] T-2.2 Repository, mapper and event map
+### [x] T-2.2 Repository, mapper and event map
 - **Depends on:** T-1.3, T-2.1
 - **Files:** `apps/api/src/modules/actions/{actions.repository.ts,actions.mapper.ts,actions.events.ts}`, `apps/api/src/common/event-bus.ts` (event map entries only), `apps/api/test/helpers/actions.ts`
 - **Do:** `viewSelect` projection (A3), `findIncidentId`, `getForWrite(tx, id)`, `getView`, `insert`, `update`, `listByIncident` (A5 order), `listByOwner` (filters, A15 order), `listByPostmortem`; mapper (`seq` → `INC-0042`, `dueDate` → `YYYY-MM-DD`, permissions); `action.created` / `action.updated` in the typed bus; test helper `createAction(...)`.
