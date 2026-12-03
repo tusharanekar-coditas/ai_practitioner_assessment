@@ -73,7 +73,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** spec §4.1, PE-R2, P5
 - **Done when:** TC-1.1 cases pass, including backfill on existing rows and the index guard.
 
-### [ ] T-1.2 Shared people schemas and types
+### [x] T-1.2 Shared people schemas and types
 - **Depends on:** T-E.1
 - **Files:** `packages/shared/src/people/{schemas.ts,types.ts,role-order.ts,errors.ts,events.ts}`, `packages/shared/src/index.ts`
 - **Do:** everything in plan §4.3: request schemas (no `COMMANDER` in any request enum), `participantViewSchema`, `ParticipantView`, `HandoffResult`, `ROLE_ORDER`, error codes, six event payload types.

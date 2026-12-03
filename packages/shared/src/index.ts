@@ -7,3 +7,4 @@ export * from './auth/types.js';
 export * from './incidents/index.js';
 export * from './postmortem/enums.js';
 export * from './timeline/index.js';
+export * from './people/index.js';
