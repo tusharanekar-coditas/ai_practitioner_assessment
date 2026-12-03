@@ -52,7 +52,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** unit tests pass: each type's schema accepts a valid `details` and rejects a wrong one; formatter gives the expected text for every type.
 - **Commit:** `feat(timeline-postmortem): add shared timeline contract [T-1.3]`
 
-### [ ] T-1.4 Incident domain rules
+### [x] T-1.4 Incident domain rules
 - **Depends on:** T-1.2
 - **Files:** `apps/api/src/modules/incidents/incidents.domain.ts`
 - **Do:** `checkStatusTransition`, `statusTimestamps`, `diffServices`, `diffDetails`, `viewerPermissions` (plan §3.3).
