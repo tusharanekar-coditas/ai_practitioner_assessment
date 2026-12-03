@@ -113,7 +113,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** A2, AU-R8, AU-R11, AU-R12
 - **Done when:** store tests pass (save/load, expiry, touch extends expiry, destroy by user, destroy others keeps one).
 
-### [ ] T-1.6 Users repository
+### [x] T-1.6 Users repository
 - **Depends on:** T-1.1
 - **Files:** `apps/api/src/modules/auth/users.repository.ts`, `apps/api/test/helpers/users.ts`
 - **Do:** find by id / email, create, update, count active Admins, search (Member and Admin projections, pagination). Test helper `createUser({ role, password, mustChangePassword, isActive })`.
