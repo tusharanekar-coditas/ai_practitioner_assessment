@@ -173,7 +173,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** UC-3
 - **Done when:** hook tests with mocked fetch pass.
 
-### [ ] T-2.2 Login page
+### [x] T-2.2 Login page
 - **Depends on:** T-2.1
 - **Files:** `apps/web/src/features/auth/LoginPage.tsx`
 - **Do:** form with shared `loginSchema`; generic error for `INVALID_CREDENTIALS`; lock message from `Retry-After`; redirect to `next` or `/`.
