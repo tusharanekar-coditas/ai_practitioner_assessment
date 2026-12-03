@@ -48,7 +48,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PE-R11, PE-R18, AU-R15, plan P3
 - **Done when:** TC-E.3 cases pass, including the three race orders; all auth T-1.10 test cases still pass.
 
-### [ ] T-E.4 `addInitialCommander`
+### [x] T-E.4 `addInitialCommander`
 - **Depends on:** T-E.3
 - **Files:** `apps/api/src/modules/people/{people.repository.ts,people.service.ts}`
 - **Do:** `addInitialCommander(tx, incidentId, userId)` per plan §3.4: `lockActiveUser`, insert `COMMANDER` row, no timeline entry, no event. `incidents` calls it from declare (their task).
