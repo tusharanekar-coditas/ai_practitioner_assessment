@@ -34,7 +34,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** ACT-2, ACT-6, spec §4.2, §4.3, OQ-3, OQ-4, NFR-6
 - **Done when:** TC-1.1 cases pass with 100% branch coverage of these files.
 
-### [ ] T-1.2 Shared request schemas, view, error code, events, timeline schema
+### [x] T-1.2 Shared request schemas, view, error code, events, timeline schema
 - **Depends on:** T-1.1
 - **Files:** `packages/shared/src/actions/{schemas.ts,types.ts,errors.ts,events.ts}`, `packages/shared/src/timeline/details.ts` (one key), `packages/shared/src/index.ts`
 - **Do:** `createActionItemSchema`, `createFollowUpInputSchema`, `updateActionItemSchema`, `changeActionStatusSchema`, `actionItemQuerySchema`, `myActionItemQuerySchema` (all `.strict()`, A14), `actionItemViewSchema` / `ActionItemView`, `INVALID_OWNER`, `ActionCreatedEvent` / `ActionUpdatedEvent` / `ActionField`; add `description?: { changed: true }` to the `ACTION_UPDATED` details schema if not there (A2).
