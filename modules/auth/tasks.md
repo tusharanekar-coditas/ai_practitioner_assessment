@@ -1,6 +1,6 @@
 # modules/auth/tasks.md — Identity and Access: Work Items
 
-Status: **DRAFT — awaiting human approval**
+Status: **APPROVED** (2026-12-03, product owner)
 Phase: AI-DLC Phase 2 (Construction), step 3 of 4
 Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./spec.md) (approved). Conventions: [`CONTEXT.md`](../../CONTEXT.md).
 
