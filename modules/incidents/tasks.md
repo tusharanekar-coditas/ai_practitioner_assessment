@@ -28,7 +28,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 
 ## Phase 1 — Shared Contract and Data Model (plan §3)
 
-### [ ] T-1.1 Shared incident enums, schemas, types and error codes
+### [x] T-1.1 Shared incident enums, schemas, types and error codes
 - **Depends on:** auth T-0.2
 - **Files:** `packages/shared/src/incidents/{enums.ts,schemas.ts,types.ts,errors.ts,index.ts}`, `packages/shared/src/index.ts`
 - **Do:** `Severity`, `IncidentStatus`, `IncidentRole`, `ACTIVE_STATUSES`, `SEVERITY_META`; all schemas in plan §3.1 with the spec §5 limits (trim, line breaks kept, 1–20 distinct service UUIDs, at-least-one-field rules, repeated query params normalized to arrays, `incidentRefSchema`); `ServiceRef`, `ServiceDetail`, `IncidentSummary`, `IncidentDetail`, `IncidentViewer`, `IncidentStats`; the five error codes of spec §8.1.
