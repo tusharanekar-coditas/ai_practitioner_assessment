@@ -1,6 +1,6 @@
 # modules/realtime/spec.md — Live Updates
 
-Status: **DRAFT** (awaiting product owner approval)
+Status: **APPROVED** (2026-12-03, product owner: all §15 proposed defaults accepted, §12 changes signed off)
 Phase: AI-DLC Phase 2 (Construction), step 1 of 4
 Refers to: [`CONTEXT.md`](../../CONTEXT.md) (approved), [`REQUIREMENTS.md`](../../REQUIREMENTS.md) §6.7 (approved), [`modules/auth/spec.md`](../auth/spec.md) (approved)
 
@@ -38,6 +38,7 @@ Decisions derived from approved documents. Open points are in §15.
 | R6 | Who may join `incident:<id>`? | Any logged-in user: every logged-in user can view every incident (cross-module contract C2). The existence check is delegated to `incidentService.canView` (see OQ-1) |
 | R7 | Are missed events replayed? | No. On reconnect the client rejoins rooms and refetches (RT-3) |
 | R8 | Domain event naming? | `<entity>.<past-tense-verb>`, matching auth's `user.deactivated`. Socket events use `<entity>:<verb>` (`CONTEXT.md` §6.6) |
+| R9 | A user changes their own password: the kept session gets a new session ID (auth plan §4.6 `regenerate`), so the socket's stored `sid` no longer exists. How does that socket stay live? | The web app restarts its socket right after a successful password change, so the new handshake carries the new cookie. Rooms are rejoined and queries re-synced as on any reconnect (UC-5). Added 2026-12-03 at approval |
 
 ## 4. Domain Model
 
@@ -258,7 +259,7 @@ After a server-initiated disconnect Socket.IO does not auto-reconnect; the clien
 ### UC-6 Session ends during a live connection (RT-4)
 - **Logout:** the app disconnects its socket, then goes to `/login` (RT-R14). Other tabs of the same browser are disconnected by the next sweep (≤ 30 s), and their next REST call returns `401`.
 - **Deactivation:** all of the user's sockets get `session:ended { reason: 'USER_DEACTIVATED' }` and are disconnected within 1 s of the deactivate response (RT-R12).
-- **Admin password reset, password change on another device, 12 h expiry:** sockets of the ended sessions are disconnected by the next sweep, within 30 s (RT-R13, see OQ-3). The session kept by the user who changed their own password stays connected.
+- **Admin password reset, password change on another device, 12 h expiry:** sockets of the ended sessions are disconnected by the next sweep, within 30 s (RT-R13, see OQ-3). The tab where the user changed their own password stays live: it restarts its socket with the regenerated session and rejoins its rooms (R9).
 - **Join after the session ended** (before the sweep): ack `UNAUTHENTICATED`, then `session:ended`, then disconnect.
 - A disconnected socket receives no further events.
 
@@ -334,7 +335,9 @@ Uses the query keys of cross-module contract C6: `['auth','me']`, `['incidents',
 - Event `data` holds no free text, so a socket that stays open up to 30 s after its session ends (RT-R13) can only see ids, severity and status changes.
 - Health / metrics for Phase 3: count of connected sockets, gateway errors. Recorded in `operations.md` later.
 
-## 12. Changes Needed in Approved Files (need sign-off)
+## 12. Changes Needed in Approved Files
+
+Signed off 2026-12-03. Items 1 and 2 are to be applied to `CONTEXT.md` together with the cross-module contract update. Item 3 is built in this module (plan §4.1, tasks T-1.4, T-1.5).
 
 1. **`CONTEXT.md` §6.8 (Frontend) query key convention**: Covered by the central CONTEXT.md update (contract C6).
 2. **`CONTEXT.md` §6.6 (Real-time events)**:
@@ -363,9 +366,11 @@ Uses the query keys of cross-module contract C6: `['auth','me']`, `['incidents',
 | NFR-3 | RT-R11, RT-R17 | UC-8 |
 | AU-R12 (auth) | RT-R12 | UC-6 |
 
-## 15. Open Questions (need product owner answer)
+## 15. Open Questions (answered)
 
-| # | Question | Options | Proposed default |
+Answered 2026-12-03: the product owner accepted every proposed default below.
+
+| # | Question | Options | Decision (approved default) |
 |---|----------|---------|------------------|
 | OQ-1 | Who may open an incident's detail page and so join `incident:<id>`? `REQUIREMENTS.md` lets any Member join any open incident (PPL-1) and shows the stakeholder view to everyone, but never limits detail access | (a) Any logged-in user, any incident; (b) participants only, others see the stakeholder view; (c) any user, but Observers/non-participants get fewer events | **(a)**, as in cross-module contract C2. The check goes through `incidentService.canView`, so a later change touches one place (it would then add a `FORBIDDEN` join ack) |
 | OQ-2 | What does a socket event carry? | (a) Notice with ids + enum hints, client refetches over REST; (b) full entity DTO, client patches the cache with no refetch | **(a)**. REST stays the only place that checks access and shapes data; no free text leaks over the socket. Cost: one small refetch per event per viewer, fine at 50 users |
@@ -376,4 +381,4 @@ Uses the query keys of cross-module contract C6: `['auth','me']`, `['incidents',
 
 ## 16. Next Step
 
-**Gate:** human approval of this `spec.md`, answers to §15 and sign-off on the §12 changes. Then `modules/realtime/plan.md`.
+Approved. Next: `modules/realtime/plan.md`.
