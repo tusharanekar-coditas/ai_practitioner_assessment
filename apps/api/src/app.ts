@@ -31,6 +31,10 @@ import { createUsersController } from './modules/auth/users.controller';
 import { createUsersRouter } from './modules/auth/users.routes';
 import type { UserService } from './modules/auth/users.service';
 import { createUserService } from './modules/auth/users.service';
+import { createIncidentsController } from './modules/incidents/incidents.controller';
+import { createIncidentsRouter } from './modules/incidents/incidents.routes';
+import type { IncidentService } from './modules/incidents/incidents.service';
+import { createIncidentService } from './modules/incidents/incidents.service';
 import { createServicesController } from './modules/incidents/services.controller';
 import { createServicesRouter } from './modules/incidents/services.routes';
 import type { ServicesService } from './modules/incidents/services.service';
@@ -68,6 +72,8 @@ export interface AppServices {
   throttle: LoginThrottle;
   authService: AuthService;
   userService: UserService;
+  /** `incidents`: ports for other modules and the incident flows. */
+  incidentService: IncidentService;
   /** `incidents`: the service catalog. */
   servicesService: ServicesService;
   /** `people` (early part): roles, commanders. */
@@ -118,6 +124,18 @@ export function createServices(deps: AppDeps): AppServices {
   late.participants = participantService;
   const timelineService = createTimelineService({ prisma, clock, userService });
   const servicesService = createServicesService({ prisma, clock, logger });
+  const postmortemGate = deps.postmortemGate ?? stubPostmortemGate;
+  const incidentService = createIncidentService({
+    prisma,
+    clock,
+    logger,
+    transactions,
+    userService,
+    participantService,
+    timelineService,
+    servicesService,
+    postmortemGate,
+  });
   const requireAuth = createRequireAuth(prisma);
   return {
     clock,
@@ -129,10 +147,11 @@ export function createServices(deps: AppDeps): AppServices {
     throttle,
     authService,
     userService,
+    incidentService,
     servicesService,
     participantService,
     timelineService,
-    postmortemGate: deps.postmortemGate ?? stubPostmortemGate,
+    postmortemGate,
     requireAuth,
     requireAdmin,
   };
@@ -182,6 +201,11 @@ export function createApp(deps: AppDeps, services: AppServices = createServices(
       services.requireAuth,
       services.requireAdmin,
     ),
+  );
+
+  api.use(
+    '/incidents',
+    createIncidentsRouter(createIncidentsController(services.incidentService), services.requireAuth),
   );
 
   api.use(

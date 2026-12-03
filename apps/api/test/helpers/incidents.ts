@@ -1,5 +1,7 @@
 import type { IncidentRole, IncidentStatus, Severity } from '@im/shared';
 import { formatIncidentNumber } from '@im/shared';
+import type { TestAgent } from './auth';
+import { API } from './auth';
 import { testPrisma } from './db';
 import { createUser } from './users';
 
@@ -73,4 +75,24 @@ export async function insertIncident(options: InsertIncidentOptions = {}): Promi
 /** Inserts a non-IC participant row directly (the `people` endpoints do not exist yet). */
 export async function addParticipant(incidentId: string, userId: string, role: IncidentRole): Promise<void> {
   await testPrisma().participant.create({ data: { incidentId, userId, role } });
+}
+
+export interface DeclareBody {
+  title?: string;
+  severity?: Severity;
+  summary?: string;
+  serviceIds: string[];
+}
+
+/**
+ * Declares an incident through the real endpoint as the logged-in `agent` (see `loginAs`). Returns the Supertest
+ * response, so tests can check both success and failure. `serviceIds` is required: pick catalog fixtures.
+ */
+export function declareAs(agent: TestAgent, overrides: DeclareBody) {
+  return agent.post(`${API}/incidents`).send({
+    title: 'Checkout is failing',
+    severity: 'SEV3',
+    summary: 'Customers see errors when paying',
+    ...overrides,
+  });
 }

@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { disconnect, testPrisma, truncateAll } from '../../../../test/helpers/db';
+import { createTestApp } from '../../../../test/helpers/app';
+import { disconnect, truncateAll } from '../../../../test/helpers/db';
 import { insertIncident } from '../../../../test/helpers/incidents';
 import { createUser } from '../../../../test/helpers/users';
-import { createIncidentService } from '../incidents.service';
 
-const prisma = testPrisma();
-const incidents = createIncidentService({ prisma });
+const { prisma, services } = createTestApp();
+const incidents = services.incidentService;
 
 beforeEach(truncateAll);
 afterAll(disconnect);

@@ -1,4 +1,4 @@
-import type { TimelineEntryType } from '@im/shared';
+import type { IncidentStatus, Severity, TimelineEntryType } from '@im/shared';
 import { EventEmitter } from 'node:events';
 
 /** Fields every incident-scoped event carries (contract C5). No free text. `occurredAt` is ISO 8601 UTC. */
@@ -15,6 +15,29 @@ export interface IncidentEventBase {
 export interface DomainEventMap {
   /** auth: a user was deactivated. `realtime` disconnects that user's sockets. */
   'user.deactivated': { userId: string };
+  /** incidents: a new incident was declared (UC-1). */
+  'incident.declared': IncidentEventBase & { number: string; severity: Severity; status: IncidentStatus };
+  /** incidents: severity changed (UC-2). `status` is the status at that moment. */
+  'incident.severity-changed': IncidentEventBase & {
+    number: string;
+    from: Severity;
+    to: Severity;
+    status: IncidentStatus;
+  };
+  /** incidents: status changed (UC-3). `severity` is the severity at that moment. */
+  'incident.status-changed': IncidentEventBase & {
+    number: string;
+    from: IncidentStatus;
+    to: IncidentStatus;
+    severity: Severity;
+  };
+  /** incidents: title, summary or affected services changed (UC-4, UC-5). */
+  'incident.details-updated': IncidentEventBase & {
+    number: string;
+    fields: ('title' | 'summary' | 'services')[];
+    severity: Severity;
+    status: IncidentStatus;
+  };
   /** timeline-postmortem: one entry was recorded (auto or note). Queued by `timelineService.record`. */
   'timeline.entry-created': IncidentEventBase & { entryId: string; type: TimelineEntryType };
 }

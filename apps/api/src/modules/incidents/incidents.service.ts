@@ -1,20 +1,40 @@
+import type { DeclareIncidentInput, IncidentDetail } from '@im/shared';
 import { IncidentErrorCode } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
-import type { Db, Tx } from '../../common/db';
-import { conflict, notFound } from '../../common/errors';
-import type { IncidentCore } from './incidents.mapper';
-import { toIncidentCore } from './incidents.mapper';
+import type { Logger } from 'pino';
+import type { Clock } from '../../common/clock';
+import type { Db, Tx, TransactionRunner } from '../../common/db';
+import { badRequest, conflict, notFound } from '../../common/errors';
+import type { UserService } from '../auth/users.service';
+import type { ParticipantService } from '../people';
+import type { PostmortemGate, TimelineService } from '../timeline-postmortem';
+import type { IncidentCore, IncidentRow } from './incidents.mapper';
+import { toIncidentCore, toIncidentDetail } from './incidents.mapper';
 import { incidentsRepository as repo } from './incidents.repository';
+import type { ServicesService } from './services.service';
+
+/** The logged-in user performing an action (`req.user`). */
+type Actor = Express.AuthUser;
 
 export interface IncidentServiceDeps {
   prisma: PrismaClient;
+  clock: Clock;
+  logger: Logger;
+  transactions: TransactionRunner;
+  userService: Pick<UserService, 'getSummariesByIds'>;
+  participantService: ParticipantService;
+  timelineService: TimelineService;
+  servicesService: ServicesService;
+  postmortemGate: PostmortemGate;
 }
 
 /**
- * `incidentService` (CONTEXT.md section 10 C3). This file starts with the ports other modules use; the write flows
- * and read models of the `incidents` module are added to the same object in later tasks.
+ * `incidentService` (CONTEXT.md section 10 C3): the ports other modules use plus the incident flows of this module.
+ * Flows follow plan section 5.2: lock, role check, Closed check, rule check, write + timeline entry, queue events.
  */
 export interface IncidentService {
+  // ---- Ports for other modules (spec section 11.1) ----
+
   /** `404 NOT_FOUND` if missing. Pass `tx` to read inside the caller's transaction. */
   getIncidentOrThrow(incidentId: string, opts?: { tx?: Tx }): Promise<IncidentCore>;
   /**
@@ -26,6 +46,11 @@ export interface IncidentService {
   assertWritable(tx: Tx, incidentId: string): Promise<IncidentCore>;
   /** Every logged-in user can view every incident (OQ-6, contract C2). `NOT_FOUND` only if it does not exist. */
   canView(userId: string, incidentId: string): Promise<'OK' | 'NOT_FOUND'>;
+
+  // ---- Flows ----
+
+  /** UC-1. Any active user. The declarer becomes the IC. Returns the new `IncidentDetail` (`201`). */
+  declare(actor: Actor, input: DeclareIncidentInput): Promise<IncidentDetail>;
 }
 
 /** `409 INCIDENT_CLOSED`: closed incidents are read-only (IN-R11). */
@@ -33,12 +58,31 @@ export const incidentClosed = () =>
   conflict(IncidentErrorCode.INCIDENT_CLOSED, 'Closed incidents are read-only');
 
 export function createIncidentService(deps: IncidentServiceDeps): IncidentService {
-  const { prisma } = deps;
+  const { prisma, clock, transactions, userService, participantService, timelineService, servicesService } =
+    deps;
 
   async function load(db: Db, incidentId: string): Promise<IncidentCore> {
     const row = await repo.findById(db, incidentId);
     if (!row) throw notFound('Incident not found');
     return toIncidentCore(row);
+  }
+
+  /** Builds the `IncidentDetail` of a loaded row for one viewer: IC, declarer and the viewer's role (UC-7). */
+  async function buildDetail(row: IncidentRow, viewerId: string): Promise<IncidentDetail> {
+    const [commander, users, role] = await Promise.all([
+      participantService.getCommander(row.id),
+      userService.getSummariesByIds([row.declaredById]),
+      participantService.getRole(row.id, viewerId),
+    ]);
+    const declaredBy = users.get(row.declaredById);
+    if (!declaredBy) throw new Error(`Incident ${row.id} has an unknown declarer`);
+    return toIncidentDetail(row, { commander, declaredBy, role });
+  }
+
+  async function detailById(incidentId: string, viewerId: string): Promise<IncidentDetail> {
+    const row = await repo.findRowById(prisma, incidentId);
+    if (!row) throw notFound('Incident not found');
+    return buildDetail(row, viewerId);
   }
 
   const service: IncidentService = {
@@ -60,6 +104,62 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
 
     async canView(_userId, incidentId) {
       return (await repo.exists(prisma, incidentId)) ? 'OK' : 'NOT_FOUND';
+    },
+
+    async declare(actor, input) {
+      const incidentId = await transactions.run(async (tx, events) => {
+        // Services are checked before the insert, so INVALID_SERVICE uses no incident number (plan 5.3).
+        const found = await servicesService.findActiveByIds(tx, input.serviceIds);
+        const foundIds = new Set(found.map((s) => s.id));
+        const bad = input.serviceIds.filter((id) => !foundIds.has(id));
+        if (bad.length > 0) {
+          throw badRequest(
+            'One or more services are unknown or archived',
+            { serviceIds: bad },
+            IncidentErrorCode.INVALID_SERVICE,
+          );
+        }
+
+        const now = clock();
+        const row = await repo.create(tx, {
+          title: input.title,
+          summary: input.summary,
+          severity: input.severity,
+          status: 'INVESTIGATING',
+          declaredById: actor.id,
+          now,
+          serviceIds: input.serviceIds,
+        });
+        await participantService.addInitialCommander(tx, row.id, actor.id);
+        await timelineService.record(tx, {
+          incidentId: row.id,
+          type: 'INCIDENT_DECLARED',
+          actorId: actor.id,
+          occurredAt: now,
+          details: {
+            title: row.title,
+            severity: row.severity,
+            status: row.status,
+            summary: row.summary,
+            // Snapshots, in the order the caller listed them.
+            services: input.serviceIds.flatMap((id) => {
+              const s = found.find((f) => f.id === id);
+              return s ? [{ id: s.id, name: s.name }] : [];
+            }),
+            commander: { id: actor.id, name: actor.name },
+          },
+        });
+        events.queue('incident.declared', {
+          incidentId: row.id,
+          actorId: actor.id,
+          occurredAt: now.toISOString(),
+          number: toIncidentCore(row).number,
+          severity: row.severity,
+          status: row.status,
+        });
+        return row.id;
+      });
+      return detailById(incidentId, actor.id);
     },
   };
   return service;

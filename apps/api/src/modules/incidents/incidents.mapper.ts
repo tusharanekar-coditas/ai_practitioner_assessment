@@ -1,6 +1,15 @@
-import { formatIncidentNumber } from '@im/shared';
-import type { IncidentStatus, Severity } from '@im/shared';
-import type { Incident } from '@prisma/client';
+import type {
+  IncidentDetail,
+  IncidentRole,
+  IncidentStatus,
+  IncidentSummary,
+  ServiceRef,
+  Severity,
+  UserSummary,
+} from '@im/shared';
+import { formatIncidentNumber, isActiveStatus } from '@im/shared';
+import type { Incident, Service } from '@prisma/client';
+import { viewerPermissions } from './incidents.domain';
 
 /**
  * The slim incident other modules read through `incidentService.getIncidentOrThrow` / `lockForUpdate`
@@ -27,5 +36,51 @@ export function toIncidentCore(row: Incident): IncidentCore {
     createdAt: row.createdAt,
     resolvedAt: row.resolvedAt,
     closedAt: row.closedAt,
+  };
+}
+
+/** An incident row with its linked services loaded (`include: { services: { include: { service: true } } }`). */
+export type IncidentRow = Incident & { services: { service: Service }[] };
+
+/** `{ id, name, isActive }` for the incident views; archived services keep `isActive: false` (spec section 5.6). */
+export function toServiceRef(service: Service): ServiceRef {
+  return { id: service.id, name: service.name, isActive: service.isActive };
+}
+
+/** Services of a row, ordered by name ignoring case, so every view lists them the same way. */
+export function serviceRefsOf(row: IncidentRow): ServiceRef[] {
+  return row.services
+    .map((link) => toServiceRef(link.service))
+    .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id.localeCompare(b.id));
+}
+
+/** Row to the list item (`IncidentSummary`). `commander` comes from `participantService` (one batch for lists). */
+export function toIncidentSummary(row: IncidentRow, commander: UserSummary): IncidentSummary {
+  return {
+    id: row.id,
+    number: formatIncidentNumber(row.seq),
+    title: row.title,
+    severity: row.severity,
+    status: row.status,
+    isActive: isActiveStatus(row.status),
+    services: serviceRefsOf(row),
+    commander,
+    createdAt: row.createdAt.toISOString(),
+    resolvedAt: row.resolvedAt?.toISOString() ?? null,
+    closedAt: row.closedAt?.toISOString() ?? null,
+  };
+}
+
+/** Row to the detail page shape. `viewer` follows the caller's incident role (spec section 5.6). */
+export function toIncidentDetail(
+  row: IncidentRow,
+  parts: { commander: UserSummary; declaredBy: UserSummary; role: IncidentRole | null },
+): IncidentDetail {
+  return {
+    ...toIncidentSummary(row, parts.commander),
+    summary: row.summary,
+    declaredBy: parts.declaredBy,
+    updatedAt: row.updatedAt.toISOString(),
+    viewer: viewerPermissions(parts.role, row.status),
   };
 }

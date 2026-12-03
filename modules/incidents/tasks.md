@@ -124,7 +124,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** port tests pass, including a second transaction blocking on the lock until the first commits.
 - **Commit:** `feat(incidents): add incident service ports [T-3.2]`
 
-### [ ] T-3.3 Declare an incident
+### [x] T-3.3 Declare an incident
 - **Depends on:** T-2.2, T-2.3, T-3.1, T-3.2, T-1.4
 - **Files:** `apps/api/src/modules/incidents/{incidents.routes.ts,incidents.controller.ts,incidents.service.ts,incidents.repository.ts}`, `apps/api/src/app.ts`, `apps/api/test/helpers/incidents.ts`
 - **Do:** `POST /incidents` per plan §5.3 Declare; `INVALID_SERVICE` with bad IDs; `incident.declared` after commit; test helper `declareAs(user, overrides)`.
