@@ -32,7 +32,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Do:** npm workspaces (`apps/*`, `packages/*`); strict TS base config; ESLint flat config with `typescript-eslint`; Prettier; root scripts `dev`, `build`, `lint`, `test`, `test:e2e`, `db:migrate`, `db:seed`; `.env.example` with every variable in `CONTEXT.md` §8.
 - **Done when:** `npm install` and `npm run lint` succeed on the empty workspace.
 
-### [ ] T-0.2 Shared package skeleton
+### [x] T-0.2 Shared package skeleton
 - **Depends on:** T-0.1
 - **Files:** `packages/shared/{package.json,tsconfig.json,src/index.ts,src/errors.ts,src/pagination.ts}`
 - **Do:** package `@im/shared` built with `tsc`; export `ErrorBody` type, error code constants from `CONTEXT.md` §6.4, `Paginated<T>` type and `paginationQuerySchema` (page ≥ 1, pageSize 1–100, default 20).
