@@ -52,7 +52,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 
 ## Phase 2 — Actions Backend (plan §4)
 
-### [ ] T-2.1 Pure actions domain rules
+### [x] T-2.1 Pure actions domain rules
 - **Depends on:** T-1.2
 - **Files:** `apps/api/src/modules/actions/actions.domain.ts`
 - **Do:** `authorizeActionWrite`, `checkClosedForStatus`, `checkClosedForEdit`, `planStatusChange`, `diffActionDetails`, `actionPermissions`, `normalizeDescription` (plan §4.2).
