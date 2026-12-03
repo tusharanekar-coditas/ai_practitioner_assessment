@@ -1,4 +1,16 @@
-import type { IncidentRole, UserRef, UserSummary } from '@im/shared';
+import type {
+  AddParticipantInput,
+  ChangeParticipantRoleInput,
+  HandoffCommanderInput,
+  HandoffResult,
+  IncidentRole,
+  JoinParticipantInput,
+  Paginated,
+  PaginationQuery,
+  ParticipantView,
+  UserRef,
+  UserSummary,
+} from '@im/shared';
 import { formatIncidentNumber, PeopleErrorCode } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
@@ -6,10 +18,11 @@ import type { Clock } from '../../common/clock';
 import type { Tx, TransactionRunner } from '../../common/db';
 import { isPrismaError, UNIQUE_VIOLATION } from '../../common/db';
 import type { PendingEvents } from '../../common/event-bus';
-import { conflict, forbidden } from '../../common/errors';
+import { AppError, conflict, forbidden } from '../../common/errors';
 import type { CommanderCheck } from '../auth/ports/commander-check';
 import type { UserService } from '../auth/users.service';
 import type { IncidentCore, IncidentService } from '../incidents';
+import type { TimelineService } from '../timeline-postmortem';
 import type { ParticipantState } from './people.domain';
 import { peopleRepository as repo } from './people.repository';
 
@@ -159,5 +172,77 @@ export function createParticipantWriteRunner(deps: ParticipantWriteRunnerDeps): 
       }
       throw err;
     }
+  };
+}
+
+// ---- peopleService: the endpoint flows (UC-1 to UC-8) ----
+
+export interface PeopleServiceDeps {
+  prisma: PrismaClient;
+  clock: Clock;
+  logger: Logger;
+  transactions: TransactionRunner;
+  incidentService: IncidentService;
+  userService: UserService;
+  timelineService: TimelineService;
+  participantService: ParticipantService;
+}
+
+/**
+ * The write and list flows behind the `/participants` and `/commander` endpoints. Kept apart from
+ * `participantService` (the reads other modules use) because `incidentService` already depends on that one:
+ * building the flows on top of both avoids a construction cycle. Every write goes through the write runner.
+ */
+export interface PeopleService {
+  /** UC-8. Any logged-in user, any status. `404` for an unknown incident. */
+  list(incidentId: string, query: PaginationQuery): Promise<Paginated<ParticipantView>>;
+  /** UC-1. */
+  join(actor: Actor, incidentId: string, role: JoinParticipantInput['role']): Promise<ParticipantView>;
+  /** UC-5. */
+  leave(actor: Actor, incidentId: string): Promise<void>;
+  /** UC-2. */
+  add(actor: Actor, incidentId: string, input: AddParticipantInput): Promise<ParticipantView>;
+  /** UC-3, UC-4. */
+  changeRole(
+    actor: Actor,
+    incidentId: string,
+    userId: string,
+    role: ChangeParticipantRoleInput['role'],
+  ): Promise<ParticipantView>;
+  /** UC-6. */
+  remove(actor: Actor, incidentId: string, userId: string): Promise<void>;
+  /** UC-7. */
+  handoff(actor: Actor, incidentId: string, input: HandoffCommanderInput): Promise<HandoffResult>;
+}
+
+const notImplemented = () => new AppError(501, 'NOT_IMPLEMENTED', 'Not implemented yet');
+
+export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
+  const { prisma, incidentService } = deps;
+
+  return {
+    async list(incidentId, query) {
+      await incidentService.getIncidentOrThrow(incidentId);
+      const { items, total } = await repo.listViews(prisma, incidentId, query);
+      return { items, total, page: query.page, pageSize: query.pageSize };
+    },
+    join: async () => {
+      throw notImplemented();
+    },
+    leave: async () => {
+      throw notImplemented();
+    },
+    add: async () => {
+      throw notImplemented();
+    },
+    changeRole: async () => {
+      throw notImplemented();
+    },
+    remove: async () => {
+      throw notImplemented();
+    },
+    handoff: async () => {
+      throw notImplemented();
+    },
   };
 }

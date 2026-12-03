@@ -94,7 +94,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PE-R13, PE-R14, C4, C5
 - **Done when:** TC-1.4 cases pass (rollback drops entry and event, event after commit only, `CONCURRENT_UPDATE` mapping).
 
-### [ ] T-1.5 List participants and routes skeleton
+### [x] T-1.5 List participants and routes skeleton
 - **Depends on:** T-1.4
 - **Files:** `apps/api/src/modules/people/{people.routes.ts,people.controller.ts,people.service.ts,people.repository.ts}`, `apps/api/src/app.ts`
 - **Do:** router mounted under `requireAuth` with all seven routes (unbuilt ones return `501` until their task); `GET /incidents/:incidentId/participants` with `ParticipantView` projection, order per P6, pagination (`CONTEXT.md` §6.4).

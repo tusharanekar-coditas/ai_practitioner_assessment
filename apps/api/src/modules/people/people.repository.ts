@@ -1,6 +1,32 @@
-import type { IncidentRole } from '@im/shared';
+import type { IncidentRole, ParticipantView } from '@im/shared';
+import type { Prisma } from '@prisma/client';
 import type { Db } from '../../common/db';
 import type { ParticipantState } from './people.domain';
+
+const viewSelect = {
+  userId: true,
+  role: true,
+  createdAt: true,
+  roleSince: true,
+  user: { select: { name: true, email: true, isActive: true } },
+  addedBy: { select: { id: true, name: true } },
+} as const;
+
+type ViewRow = Prisma.ParticipantGetPayload<{ select: typeof viewSelect }>;
+
+/** Row to the public `ParticipantView` (spec section 4.3). Timestamps become ISO 8601 UTC strings. */
+export function toParticipantView(row: ViewRow): ParticipantView {
+  return {
+    userId: row.userId,
+    name: row.user.name,
+    email: row.user.email,
+    isActive: row.user.isActive,
+    role: row.role,
+    joinedAt: row.createdAt.toISOString(),
+    roleSince: row.roleSince.toISOString(),
+    addedBy: { id: row.addedBy.id, name: row.addedBy.name },
+  };
+}
 
 /**
  * Prisma queries for `Participant` (no business rules). Every function takes the client (`prisma` or a transaction)
@@ -51,5 +77,24 @@ export const peopleRepository = {
       orderBy: { incident: { seq: 'asc' } },
     });
     return rows.map((r) => r.incident);
+  },
+
+  /** One page of participant views in display order (P6): role (enum order), oldest roleSince, id. */
+  async listViews(
+    db: Db,
+    incidentId: string,
+    page: { page: number; pageSize: number },
+  ): Promise<{ items: ParticipantView[]; total: number }> {
+    const [rows, total] = await Promise.all([
+      db.participant.findMany({
+        where: { incidentId },
+        select: viewSelect,
+        orderBy: [{ role: 'asc' }, { roleSince: 'asc' }, { id: 'asc' }],
+        skip: (page.page - 1) * page.pageSize,
+        take: page.pageSize,
+      }),
+      db.participant.count({ where: { incidentId } }),
+    ]);
+    return { items: rows.map(toParticipantView), total };
   },
 };
