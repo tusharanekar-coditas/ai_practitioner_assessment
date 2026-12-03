@@ -92,7 +92,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** A1, spec §4.4, §7
 - **Done when:** schema unit tests pass (boundaries 7/8/128/129 chars, email normalization, name trimming).
 
-### [ ] T-1.3 Pure auth domain rules
+### [x] T-1.3 Pure auth domain rules
 - **Depends on:** T-1.2
 - **Files:** `apps/api/src/modules/auth/auth.domain.ts`
 - **Do:** `normalizeEmail`, `nextThrottleState`, `isLocked`, `checkDeactivate`, `checkRoleChange`, `checkAdminReset`, `isAllowedWhilePasswordChangeRequired` (plan §4.3).
