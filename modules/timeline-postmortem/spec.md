@@ -1,6 +1,6 @@
 # modules/timeline-postmortem/spec.md — Timeline and Postmortem
 
-Status: **DRAFT** (awaiting product owner approval)
+Status: **APPROVED** (2026-12-03, product owner: proposed default accepted for every open question OQ-1 – OQ-8, §12 changes approved)
 Phase: AI-DLC Phase 2 (Construction), step 1 of 4
 Refers to: [`CONTEXT.md`](../../CONTEXT.md) (approved), [`REQUIREMENTS.md`](../../REQUIREMENTS.md) §6.6, §7, §8 (approved), cross-module contract C1–C7 (names, signatures, events, query keys)
 
@@ -33,7 +33,7 @@ This module **owns** `TimelineEntry`, `TimelineNoteRevision` and `Postmortem` (`
 
 ## 3. Clarification Log (module level)
 
-No product owner round has happened yet for this module. These decisions follow directly from approved files. Points that are truly open are in §11.
+These decisions follow directly from approved files. The open points in §11 were answered by the product owner on 2026-12-03 (proposed default accepted for each).
 
 | # | Question | Decision | Basis |
 |---|----------|----------|-------|
@@ -52,8 +52,8 @@ No product owner round has happened yet for this module. These decisions follow 
 | Value | Recorded by | Trigger | `details` (JSON) |
 |-------|-------------|---------|------------------|
 | `INCIDENT_DECLARED` | incidents | INC-1 | `{ title, severity, status, summary, services: ServiceRef[], commander: UserRef }` (names the IC; `people` writes no separate join entry for the declarer) |
-| `SEVERITY_CHANGED` | incidents | INC-4 | `{ from: Severity, to: Severity }` |
-| `STATUS_CHANGED` | incidents | INC-5 | `{ from: IncidentStatus, to: IncidentStatus, isRegression: boolean }` |
+| `SEVERITY_CHANGED` | incidents | INC-4 | `{ from: Severity, to: Severity, note?: string }` (`note` ≤ 1000 chars, added 2026-12-03, incidents spec I9) |
+| `STATUS_CHANGED` | incidents | INC-5 | `{ from: IncidentStatus, to: IncidentStatus, isRegression: boolean, note?: string }` (`note` as above) |
 | `SERVICES_CHANGED` | incidents | INC-6 | `{ added: ServiceRef[], removed: ServiceRef[] }` |
 | `INCIDENT_DETAILS_CHANGED` | incidents | INC-6, NFR-2 | `{ changes: { title?: { from, to }, summary?: { from, to } } }` |
 | `PARTICIPANT_JOINED` | people | PPL-1 (user joins themself) | `{ user: UserRef, role: IncidentRole }` |
@@ -175,7 +175,7 @@ Pure function `evaluateCloseGate(severity, postmortemStatus | null)`:
 | TP-R5 | Note `body` is 1–5,000 chars after trimming | TL-2 |
 | TP-R6 | Optional `happenedAt` must not be more than 1 minute in the future and must not be earlier than 7 days before the incident was declared (incident `createdAt`) (see OQ-1) | TL-2 |
 | TP-R7 | Only the note's author can edit it. An edit sets `editedAt` and saves the replaced version as a `TimelineNoteRevision` (see OQ-2). The author need not still be a participant | TL-3 |
-| TP-R8 | Notes cannot be added or edited while the incident is `CLOSED`. Every write in this module (notes and postmortem) starts with `incidentService.assertWritable(tx, incidentId)`, which locks the incident row and throws `409 INCIDENT_CLOSED` | Rule 7, T2 |
+| TP-R8 | Notes cannot be added or edited while the incident is `CLOSED`. Every write in this module (notes and postmortem) starts with `incidentService.lockForUpdate(tx, incidentId)` and, after the `403` checks (contract C1), throws `409 INCIDENT_CLOSED` if the incident is `CLOSED` (changed 2026-12-03 in plan P2: `assertWritable` would return `409` before `403`) | Rule 7, T2 |
 | TP-R9 | Timeline order: `occurredAt`, then `recordedAt`, then `seq`. API default is oldest first | TL-4 |
 | TP-R10 | Every logged-in user can read every incident's timeline (contract C2) | TL-4 |
 | TP-R11 | At most one postmortem per incident. It is never deleted | PM-1, T6 |
@@ -382,7 +382,7 @@ Event payloads carry no free text (no note body, no section text), so non-partic
 |-----------|------|-------|
 | `requireAuth` middleware, `req.user` | auth | All endpoints |
 | `incidentService.getIncidentOrThrow(incidentId, { tx? })` → `{ id, number, title, severity, status, createdAt, resolvedAt, closedAt }` | incidents | `404 NOT_FOUND` if missing. `number` is the string `"INC-0042"`. Used for status checks, TP-R6 limits (`createdAt`), export header |
-| `incidentService.assertWritable(tx, incidentId)` | incidents | Locks the incident row, throws `409 INCIDENT_CLOSED` if `CLOSED`. First step of every write here (TP-R8, TP-R20) |
+| `incidentService.lockForUpdate(tx, incidentId)` | incidents | Locks the incident row, returns it (`404` if missing). First step of every write here; the `CLOSED` check follows the role check (TP-R8, TP-R20, plan P2) |
 | Close endpoint calls `postmortemGate.canClose(tx, { incidentId, severity })` and maps `ok: false` to `409 POSTMORTEM_REQUIRED` | incidents | UC-12 |
 | `participantService.getRole(incidentId, userId, { tx? }): Promise<IncidentRole \| null>` | people | TP-R14, TP-R19. Works for Closed incidents. Never throws for "not a participant" |
 | `participantService.requireIncidentRole(incidentId, userId, roles[], { tx? })` | people | TP-R4, TP-R14, TP-R16. `403 FORBIDDEN` with `details { requiredRoles, actualRole }`. No status check, no Admin bypass |
@@ -416,12 +416,12 @@ The code lives in `apps/api/src/modules/timeline-postmortem/` from day one, so o
 - Draft postmortem content never goes out in domain event payloads or list endpoints. Non-participants get `404` for drafts (UC-7).
 - No section text or note body is written to logs.
 
-## 11. Open Questions (need product owner answer)
+## 11. Open Questions (answered 2026-12-03)
 
-The spec is written with the proposed defaults. Text that depends on them says `(see OQ-n)`.
+The spec is written with the proposed defaults, and the product owner accepted every one of them. Text that depends on them says `(see OQ-n)`.
 
-| # | Question | Options | Proposed default |
-|---|----------|---------|------------------|
+| # | Question | Options | Decision (proposed default, accepted) |
+|---|----------|---------|---------------------------------------|
 | OQ-1 | Limits on a note's "happened at" back-fill time? | (a) Any past time. (b) Not in the future, not before the incident was declared. (c) Not in the future (1 min tolerance), not earlier than 7 days before declare | (c). Triggers often happen before the incident is declared; the 7-day floor catches typos like a wrong year |
 | OQ-2 | How is a note edit marked? | (a) `editedAt` only, old text lost. (b) `editedAt` plus full revision history visible to all incident viewers | (b). The timeline is the audit log (NFR-2), so edits should not destroy information |
 | OQ-3 | Who can edit a Draft postmortem? | (a) IC only. (b) IC, Comms Lead, Responders. (c) Any participant incl. Observers | (b). Same people who can add notes. Creating it stays IC-only (PM-1) |
@@ -431,11 +431,11 @@ The spec is written with the proposed defaults. Text that depends on them says `
 | OQ-7 | Incident regresses Resolved → Monitoring while a postmortem exists. What happens? | (a) Postmortem unchanged in every status; a Published one still satisfies the gate. (b) Draft/In Review stays; a Published one reverts to Draft. (c) Postmortem is blocked until Resolved again | (a). Published is read-only (PM-6). Editors can regenerate the Timeline section of a Draft later |
 | OQ-8 | Is there a list page of postmortems? | (a) No, only via each incident. (b) `/postmortems` page listing Published postmortems for all logged-in users | (b). Makes PM-6 ("viewable by all") practical |
 
-## 12. Changes Needed in Approved Files (need sign-off)
+## 12. Changes to Approved Files
 
-Not applied. Listed for product owner approval.
+Approved by the product owner on 2026-12-03 and applied.
 
-1. **`CONTEXT.md` §5 (Core Entities)**: add a row `TimelineNoteRevision | timeline-postmortem | Previous versions of edited timeline notes` (only if OQ-2 = b).
+1. **`CONTEXT.md` §5 (Core Entities)**: add a row `TimelineNoteRevision | timeline-postmortem | Previous versions of edited timeline notes` (OQ-2 = b).
 2. **`CONTEXT.md` §9 (build order note, early timeline split, §9.3)**: Covered by the central CONTEXT.md update (contract C3).
 3. **`REQUIREMENTS.md` NFR-6**: add "Times written inside stored text (postmortem Timeline section, Markdown export) are in UTC and labeled `UTC`." (T7)
 
@@ -474,4 +474,4 @@ Not applied. Listed for product owner approval.
 
 ## 15. Next Step
 
-**Gate:** product owner answers §11 (or accepts the defaults), approves this `spec.md` and the §12 changes. Then `modules/timeline-postmortem/plan.md`.
+Approved. Next: `modules/timeline-postmortem/plan.md`.

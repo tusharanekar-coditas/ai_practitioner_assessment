@@ -180,7 +180,7 @@ IDs use the module prefix. **Must** = v1 scope. **Should** = v1 if time allows.
 | NFR-3 | **Performance**: page loads < 2s and live events delivered < 1s on local/demo setup with up to 50 concurrent users |
 | NFR-4 | **Usability**: incident can be declared in under 30 seconds; responsive layout works on laptop and tablet widths |
 | NFR-5 | **Testability**: automated tests for business rules (lifecycle, role rules, close gate); target ≥ 80% coverage on backend domain logic |
-| NFR-6 | **Time**: all timestamps stored in UTC, displayed in the user's local timezone |
+| NFR-6 | **Time**: all timestamps stored in UTC, displayed in the user's local timezone. Times written inside stored text (postmortem Timeline section, Markdown export) are in UTC and labeled `UTC` (added 2026-12-03, timeline-postmortem spec T7) |
 | NFR-7 | **Runability**: app starts locally with one documented command (e.g. Docker Compose) and includes seed data |
 
 ## 8. Business Rules (summary)

@@ -133,6 +133,7 @@ The detailed fields belong in each module's `spec.md`. This table fixes **which 
 | `StakeholderUpdate` | communications | Message + status/severity snapshot |
 | `ActionItem` | actions | Title, owner, type, status, due date |
 | `TimelineEntry` | timeline-postmortem | Append-only event log (auto + manual) |
+| `TimelineNoteRevision` | timeline-postmortem | Previous versions of edited timeline notes |
 | `Postmortem` | timeline-postmortem | Template sections + status |
 
 Other modules write timeline entries only through the `timeline-postmortem` service API (`timelineService.record(...)`), never through Prisma directly.
