@@ -48,6 +48,33 @@ docker compose exec api npm run db:seed
 The values in parentheses are the defaults of `.env.example`. Change them in `.env` before seeding anything
 that is not a throwaway machine.
 
+## Seeded services and incidents
+
+The same `npm run db:seed` also adds a sample service catalog and six incidents (skipped by title if they already
+exist, so running it again adds nothing). The incidents are created through the real declare and status-change code
+as Alice or Bob, so each has an Incident Commander and a matching timeline.
+
+| Services | Owning team |
+|----------|-------------|
+| Checkout API, Payments Gateway | Payments |
+| Auth Service | Identity |
+| Search | Discovery |
+| Notifications | Engagement |
+| Legacy Reports (archived, still shown on its old incident) | Data |
+
+| Incident | Severity | Status | IC |
+|----------|----------|--------|----|
+| Checkout API returning 500 errors | SEV1 | Investigating | Alice |
+| Payments database failover in progress | SEV1 | Investigating | Bob |
+| Search results are out of date | SEV2 | Identified | Bob |
+| Notification emails are delayed | SEV3 | Monitoring | Alice |
+| Some users cannot log in | SEV2 | Resolved | Bob |
+| Typo in the invoice PDF footer | SEV4 | Closed | Alice |
+
+The dashboard then shows 2 active SEV1, 1 SEV2, 1 SEV3 and 1 resolved incident awaiting close. A SEV1 or SEV2 incident cannot
+be closed until the `timeline-postmortem` module publishes a postmortem (until then the close gate refuses it). The
+Admin manages the catalog at `/admin/services`.
+
 ## Users and passwords
 
 - **Create a user:** log in as an Admin, open **Users**, choose **New user**, set a temporary password and

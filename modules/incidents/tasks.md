@@ -280,7 +280,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** Playwright suite passes against `docker compose up` + seed.
 - **Commit:** `test(incidents): add incidents end-to-end journeys [T-4.8]`
 
-### [ ] T-4.9 Module wrap-up
+### [~] T-4.9 Module wrap-up
 - **Depends on:** T-4.8
 - **Files:** `README.md`, `modules/incidents/tasks.md`
 - **Do:** `npm run lint`, `npm test` (coverage gate), `npm run test:e2e`, clean `docker compose up` + seed; README section on seeded incidents and services; tick all tasks.
