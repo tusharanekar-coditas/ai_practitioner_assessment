@@ -154,7 +154,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** UC-8, spec §8 query keys (C6)
 - **Done when:** TC-2.1 cases pass.
 
-### [ ] T-2.2 People panel (read-only)
+### [x] T-2.2 People panel (read-only)
 - **Depends on:** T-2.1, `incidents` detail page slot
 - **Files:** `apps/web/src/features/people/{PeoplePanel.tsx,ParticipantRow.tsx}`, incidents detail page slot wiring
 - **Do:** groups in role order with counts and "None"; deactivated badge; "since" in local time; read-only for Closed; laptop and tablet widths.
