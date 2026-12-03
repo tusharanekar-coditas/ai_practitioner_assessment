@@ -1,6 +1,6 @@
 # modules/auth/testcases.md — Identity and Access: Test Cases
 
-Status: **DRAFT — awaiting human approval**
+Status: **APPROVED** (2026-12-03, product owner)
 Phase: AI-DLC Phase 2 (Construction), step 4 of 4
 Derived from: [`spec.md`](./spec.md) and [`tasks.md`](./tasks.md) (both approved). Written **before** any code, so tests check the requirements, not the implementation.
 
@@ -351,12 +351,12 @@ Note: with self-actions blocked (AU-R14), an Admin acting on **another** active 
 
 Every use case UC-1 – UC-11 has at least one `I` case and, where it has UI, at least one `C` or `E` case.
 
-## Findings While Writing Tests (need your sign-off)
+## Findings While Writing Tests (confirmed 2026-12-03)
 
 These don't change any approved file. They make two points in the approved `spec.md` testable.
 
 1. **`LAST_ADMIN` is only reachable in a race.** AU-R14 already stops an Admin from demoting or deactivating themself, so acting on another active Admin always leaves one. The rule still matters for simultaneous requests, which TC-1.10-10 and TC-1.10-18 test. No spec change proposed.
-2. **Login does not apply the password policy** (TC-1.2-08). `loginSchema` only requires a non-empty password, so a policy change later doesn't lock out existing users. This is how I read spec UC-1; confirm it.
+2. **Login does not apply the password policy** (TC-1.2-08). `loginSchema` only requires a non-empty password, so a policy change later doesn't lock out existing users. Confirmed by the product owner.
 
 ## Next Step
 
