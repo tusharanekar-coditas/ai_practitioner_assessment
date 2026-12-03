@@ -183,6 +183,7 @@ Other modules write timeline entries only through the `timeline-postmortem` serv
 | 403 | Logged in but role not allowed (`FORBIDDEN`) |
 | 404 | Not found (`NOT_FOUND`) |
 | 409 | Business rule broken, e.g. bad status transition, close gate (`INVALID_TRANSITION`, `POSTMORTEM_REQUIRED`) |
+| 429 | Too many attempts, e.g. login lock (`TOO_MANY_ATTEMPTS`), with `Retry-After` header |
 
 ### 6.5 Authorization
 

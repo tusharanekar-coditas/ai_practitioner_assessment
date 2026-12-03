@@ -1,6 +1,6 @@
 # modules/auth/spec.md — Identity and Access
 
-Status: **DRAFT — awaiting human approval**
+Status: **APPROVED** (2026-12-03, product owner)
 Phase: AI-DLC Phase 2 (Construction), step 1 of 4
 Refers to: [`CONTEXT.md`](../../CONTEXT.md) (approved), [`REQUIREMENTS.md`](../../REQUIREMENTS.md) §6.1 (approved)
 
@@ -19,7 +19,9 @@ Lets people log in and out, keeps everything else behind login, and lets Admins 
 | AUTH-3 | Unauthenticated users see only the login page | Must |
 | AUTH-4 | Admin creates users, sets app role, deactivates users | Must |
 | AUTH-5 | Seed script creates first Admin | Must |
-| AUTH-6 | User changes own password | Should → **Must** (see §11) |
+| AUTH-6 | User changes own password | Must |
+| AUTH-7 | Admin resets a user's password to a temporary one | Must |
+| AUTH-8 | Account safeguards (rate limit, last-Admin, self-action, IC guard, reactivation) | Must |
 | NFR-1 | Server-side auth on every endpoint except login | — |
 
 ## 3. Clarification Log (module level)
@@ -179,7 +181,7 @@ Base path `/api/v1`. Errors follow `CONTEXT.md` §6.4.
 | 409 | `SELF_ACTION_NOT_ALLOWED` | AU-R14 |
 | 409 | `USER_IS_COMMANDER` | AU-R15 |
 
-`401`, `403`, `404`, `400 VALIDATION_ERROR` as in `CONTEXT.md`. Note: `429` is not yet in the `CONTEXT.md` HTTP table (see §11).
+`401`, `403`, `404`, `400 VALIDATION_ERROR` as in `CONTEXT.md`.
 
 ## 8. UI
 
@@ -217,9 +219,9 @@ Base path `/api/v1`. Errors follow `CONTEXT.md` §6.4.
 - Never log request bodies of auth endpoints. Log admin user actions (who, what, target user ID) as structured log lines (`CONTEXT.md` §6.7). There is no separate audit table in v1 (not selected in A-round).
 - CORS and Socket.IO accept only `WEB_ORIGIN`.
 
-## 11. Changes Needed in Approved Files (need your sign-off)
+## 11. Changes Made to Approved Files
 
-These come from your answers in this round. I have **not** edited the approved files.
+Approved by the product owner on 2026-12-03 and applied.
 
 1. **`REQUIREMENTS.md` §6.1**
    - AUTH-6 (change own password): **Should → Must**. Required by the temporary-password flow (A3).
@@ -243,8 +245,8 @@ These come from your answers in this round. I have **not** edited the approved f
 | AUTH-4 | AU-R9 – AU-R17 | UC-6, UC-7, UC-8, UC-10 |
 | AUTH-5 | AU-R18 | UC-11 |
 | AUTH-6 | AU-R7, AU-R8 | UC-5 |
-| AUTH-7 (proposed) | AU-R10, AU-R11 | UC-6, UC-9 |
-| AUTH-8 (proposed) | AU-R4, AU-R13 – AU-R16 | UC-1, UC-7, UC-8 |
+| AUTH-7 | AU-R10, AU-R11 | UC-6, UC-9 |
+| AUTH-8 | AU-R4, AU-R13 – AU-R16 | UC-1, UC-7, UC-8 |
 
 ## 14. Next Step
 

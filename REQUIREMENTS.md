@@ -93,7 +93,9 @@ IDs use the module prefix. **Must** = v1 scope. **Should** = v1 if time allows.
 | AUTH-3 | Unauthenticated users can only see the login page | Must |
 | AUTH-4 | Admin creates users, sets app role, deactivates users | Must |
 | AUTH-5 | Seed script creates first Admin account | Must |
-| AUTH-6 | User changes own password | Should |
+| AUTH-6 | User changes own password | Must (raised from Should, 2026-12-03, auth spec A3) |
+| AUTH-7 | Admin resets a user's password to a temporary one; the user must change it at next login | Must |
+| AUTH-8 | Account safeguards: login rate limit (5 failures / 15 min), last active Admin cannot be deactivated or demoted, Admin cannot deactivate/demote/reset themself, user who is IC of a non-Closed incident cannot be deactivated, deactivated users can be reactivated (never hard-deleted) | Must |
 
 ### 6.2 `incidents` — Understand what's broken
 
