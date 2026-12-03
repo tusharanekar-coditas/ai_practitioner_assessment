@@ -196,7 +196,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-5 tests pass.
 - **Commit:** `feat(incidents): add edit title and summary endpoint [T-3.11]`
 
-### [ ] T-3.12 Status-view port
+### [x] T-3.12 Status-view port
 - **Depends on:** T-3.9
 - **Files:** `apps/api/src/modules/incidents/{incidents.service.ts,incidents.repository.ts}`
 - **Do:** `incidentService.listForStatusView({ section, resolvedSince?, page, pageSize })` (plan §5.5).

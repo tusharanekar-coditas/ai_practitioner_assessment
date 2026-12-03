@@ -84,3 +84,28 @@ export function toIncidentDetail(
     viewer: viewerPermissions(parts.role, row.status),
   };
 }
+
+/** Incident as the stakeholder status view reads it (`incidentService.listForStatusView`, spec section 11.1). */
+export interface StatusViewIncident {
+  id: string;
+  number: string;
+  title: string;
+  severity: Severity;
+  status: IncidentStatus;
+  createdAt: Date;
+  resolvedAt: Date | null;
+  services: { id: string; name: string }[];
+}
+
+export function toStatusViewIncident(row: IncidentRow): StatusViewIncident {
+  return {
+    id: row.id,
+    number: formatIncidentNumber(row.seq),
+    title: row.title,
+    severity: row.severity,
+    status: row.status,
+    createdAt: row.createdAt,
+    resolvedAt: row.resolvedAt,
+    services: serviceRefsOf(row).map((s) => ({ id: s.id, name: s.name })),
+  };
+}

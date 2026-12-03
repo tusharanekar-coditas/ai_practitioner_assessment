@@ -122,6 +122,35 @@ export const incidentsRepository = {
     });
   },
 
+  /**
+   * One page for the stakeholder status view. `ACTIVE`: active statuses, newest `createdAt` first. `RECENTLY_RESOLVED`:
+   * `RESOLVED` with `resolvedAt >= resolvedSince`, newest `resolvedAt` first. `seq` breaks ties.
+   */
+  async listForStatusView(
+    db: Db,
+    q: { section: 'ACTIVE' | 'RECENTLY_RESOLVED'; resolvedSince?: Date; page: number; pageSize: number },
+  ): Promise<{ rows: IncidentRow[]; total: number }> {
+    const where: Prisma.IncidentWhereInput =
+      q.section === 'ACTIVE'
+        ? { status: { in: [...ACTIVE_STATUSES] } }
+        : { status: 'RESOLVED', resolvedAt: { gte: q.resolvedSince } };
+    const orderBy: Prisma.IncidentOrderByWithRelationInput[] =
+      q.section === 'ACTIVE'
+        ? [{ createdAt: 'desc' }, { seq: 'desc' }]
+        : [{ resolvedAt: 'desc' }, { seq: 'desc' }];
+    const [rows, total] = await Promise.all([
+      db.incident.findMany({
+        where,
+        orderBy,
+        skip: (q.page - 1) * q.pageSize,
+        take: q.pageSize,
+        include: withServices,
+      }),
+      db.incident.count({ where }),
+    ]);
+    return { rows, total };
+  },
+
   /** Updates columns of one incident (the caller holds the row lock). */
   update(tx: Tx, id: string, data: Prisma.IncidentUpdateInput): Promise<Incident> {
     return tx.incident.update({ where: { id }, data });

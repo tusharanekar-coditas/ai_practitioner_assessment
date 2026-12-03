@@ -20,11 +20,24 @@ import { badRequest, conflict, notFound } from '../../common/errors';
 import type { UserService } from '../auth/users.service';
 import type { ParticipantService } from '../people';
 import type { PostmortemGate, TimelineService } from '../timeline-postmortem';
-import type { IncidentCore, IncidentRow } from './incidents.mapper';
+import type { IncidentCore, IncidentRow, StatusViewIncident } from './incidents.mapper';
 import { checkStatusTransition, diffDetails, diffServices, statusTimestamps } from './incidents.domain';
-import { toIncidentCore, toIncidentDetail, toIncidentSummary } from './incidents.mapper';
+import {
+  toIncidentCore,
+  toIncidentDetail,
+  toIncidentSummary,
+  toStatusViewIncident,
+} from './incidents.mapper';
 import { incidentsRepository as repo } from './incidents.repository';
 import type { ServicesService } from './services.service';
+
+export interface StatusViewQuery {
+  section: 'ACTIVE' | 'RECENTLY_RESOLVED';
+  /** Required for `RECENTLY_RESOLVED`. */
+  resolvedSince?: Date;
+  page: number;
+  pageSize: number;
+}
 
 /** The logged-in user performing an action (`req.user`). */
 type Actor = Express.AuthUser;
@@ -59,6 +72,12 @@ export interface IncidentService {
   assertWritable(tx: Tx, incidentId: string): Promise<IncidentCore>;
   /** Every logged-in user can view every incident (OQ-6, contract C2). `NOT_FOUND` only if it does not exist. */
   canView(userId: string, incidentId: string): Promise<'OK' | 'NOT_FOUND'>;
+  /**
+   * Incidents for the stakeholder status view (COM-3), used by `communications`. `ACTIVE`: active statuses, newest
+   * first. `RECENTLY_RESOLVED`: `RESOLVED` with `resolvedAt >= resolvedSince` (required), newest resolved first.
+   * Each item carries its services as `{ id, name }`.
+   */
+  listForStatusView(query: StatusViewQuery): Promise<Paginated<StatusViewIncident>>;
 
   // ---- Flows ----
 
@@ -184,6 +203,14 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
 
     async canView(_userId, incidentId) {
       return (await repo.exists(prisma, incidentId)) ? 'OK' : 'NOT_FOUND';
+    },
+
+    async listForStatusView(query) {
+      if (query.section === 'RECENTLY_RESOLVED' && !query.resolvedSince) {
+        throw new Error('listForStatusView: resolvedSince is required for RECENTLY_RESOLVED');
+      }
+      const { rows, total } = await repo.listForStatusView(prisma, query);
+      return { items: rows.map(toStatusViewIncident), total, page: query.page, pageSize: query.pageSize };
     },
 
     async stats() {
