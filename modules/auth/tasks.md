@@ -38,7 +38,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Do:** package `@im/shared` built with `tsc`; export `ErrorBody` type, error code constants from `CONTEXT.md` §6.4, `Paginated<T>` type and `paginationQuerySchema` (page ≥ 1, pageSize 1–100, default 20).
 - **Done when:** `npm run build -w packages/shared` succeeds; unit tests for `paginationQuerySchema` pass.
 
-### [ ] T-0.3 Postgres in Docker Compose
+### [x] T-0.3 Postgres in Docker Compose
 - **Depends on:** T-0.1
 - **Files:** `docker-compose.yml`, `docker/postgres/init.sql`
 - **Do:** `db` service on `postgres:16` with a volume and `pg_isready` health check; init script creates databases `incident` and `incident_test`.

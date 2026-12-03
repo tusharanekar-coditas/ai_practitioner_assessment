@@ -1,0 +1,24 @@
+# Local development stack (CONTEXT.md section 8). The api and web services are added in T-0.8.
+name: incident-management
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: incident
+      POSTGRES_PASSWORD: incident
+      POSTGRES_DB: postgres
+    ports:
+      - '5432:5432'
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U incident -d incident']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db_data:
