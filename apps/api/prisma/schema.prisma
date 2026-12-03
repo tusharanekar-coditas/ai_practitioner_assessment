@@ -1,5 +1,5 @@
 // Prisma schema (CONTEXT.md section 2). Models are added module by module.
-// T-0.4 holds only the datasource and generator; auth models arrive in T-1.1.
+// auth owns: User, Session, LoginThrottle (modules/auth/plan.md section 4.1).
 
 generator client {
   provider = "prisma-client-js"
@@ -8,4 +8,47 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum AppRole {
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique // stored lower-case
+  name               String
+  passwordHash       String    @map("password_hash")
+  appRole            AppRole   @default(MEMBER) @map("app_role")
+  isActive           Boolean   @default(true) @map("is_active")
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz
+  deactivatedAt      DateTime? @map("deactivated_at") @db.Timestamptz
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  sessions           Session[]
+
+  @@map("users")
+}
+
+model Session {
+  sid       String   @id
+  userId    String?  @map("user_id") @db.Uuid
+  data      Json
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model LoginThrottle {
+  email       String    @id // normalized; may not match any user
+  failedCount Int       @default(0) @map("failed_count")
+  windowStart DateTime? @map("window_start") @db.Timestamptz
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz
+
+  @@map("login_throttles")
 }

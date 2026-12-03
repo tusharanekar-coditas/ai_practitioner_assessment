@@ -78,7 +78,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 
 ## Phase 1 — Auth Backend (plan §4)
 
-### [ ] T-1.1 Auth data model
+### [x] T-1.1 Auth data model
 - **Depends on:** T-0.5
 - **Files:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/*`
 - **Do:** `AppRole` enum, `User`, `Session`, `LoginThrottle` models exactly as plan §4.1; first migration.
