@@ -272,7 +272,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** component tests pass.
 - **Commit:** `feat(incidents): add services admin page [T-4.7]`
 
-### [ ] T-4.8 End-to-end journeys
+### [x] T-4.8 End-to-end journeys
 - **Depends on:** T-4.2 – T-4.7, T-3.13
 - **Files:** `e2e/incidents.spec.ts`
 - **Do:** journeys from plan §7 and testcases T-4.8.
