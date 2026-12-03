@@ -42,6 +42,23 @@ export const ACTIVE_STATUSES: readonly IncidentStatus[] = [
   IncidentStatus.MONITORING,
 ];
 
+/** Display text of each status (badges, timeline text). */
+export const STATUS_LABELS: Record<IncidentStatus, string> = {
+  INVESTIGATING: 'Investigating',
+  IDENTIFIED: 'Identified',
+  MONITORING: 'Monitoring',
+  RESOLVED: 'Resolved',
+  CLOSED: 'Closed',
+};
+
+/** Display text of each incident role. */
+export const ROLE_LABELS: Record<IncidentRole, string> = {
+  COMMANDER: 'Incident Commander',
+  COMMS_LEAD: 'Comms Lead',
+  RESPONDER: 'Responder',
+  OBSERVER: 'Observer',
+};
+
 /** Severity labels and meanings (REQUIREMENTS.md section 4.3). Shown as hints on the declare form. */
 export const SEVERITY_META: Record<Severity, { label: string; meaning: string }> = {
   SEV1: { label: 'SEV1 Critical', meaning: 'Critical: full outage or data loss, many customers affected' },

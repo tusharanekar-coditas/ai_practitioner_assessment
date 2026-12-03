@@ -44,7 +44,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** unit tests pass for every status and number format edge (0-padding, ≥ 10000, case, leading zeros, junk input).
 - **Commit:** `feat(incidents): add shared incident helpers [T-1.2]`
 
-### [ ] T-1.3 Shared timeline contract
+### [x] T-1.3 Shared timeline contract
 - **Depends on:** T-1.1
 - **Files:** `packages/shared/src/timeline/{enums.ts,details.ts,types.ts,format.ts,index.ts}`
 - **Do:** `TimelineEntryType` with all 17 values (contract C4); `UserRef`, `ServiceRef` snapshots; per-type `details` Zod schemas as a discriminated union (timeline-postmortem spec §4.1, incl. `note?` ≤ 1000 on severity/status); `TimelineEntryView`; `formatTimelineEntry` for every type.
