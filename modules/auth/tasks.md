@@ -50,7 +50,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Do:** everything in plan §3.3: Zod-checked config, `createApp(deps)`, pino logging with request ID and redaction, `AppError` + helpers, central error handler, `validate()` middleware, Prisma client, typed event bus (emit after commit), injectable `clock`, `GET /api/v1/health`, JSON 404 handler.
 - **Done when:** API starts locally; `/api/v1/health` returns `200`; unknown route returns `404 NOT_FOUND` error body; invalid config stops startup with a clear message.
 
-### [ ] T-0.5 API test setup
+### [x] T-0.5 API test setup
 - **Depends on:** T-0.4
 - **Files:** `apps/api/vitest.config.ts`, `apps/api/test/{global-setup.ts,helpers/app.ts,helpers/db.ts}`
 - **Do:** Vitest node environment; global setup runs `prisma migrate reset --force --skip-seed` on `incident_test`; `createTestApp()`; `truncate(tables)` helper; coverage via `@vitest/coverage-v8` with 80% line threshold on `src/modules/**`.
