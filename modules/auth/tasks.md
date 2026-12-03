@@ -26,7 +26,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 
 ## Phase 0 — Foundation (plan §3)
 
-### [ ] T-0.1 Root workspace and tooling
+### [x] T-0.1 Root workspace and tooling
 - **Depends on:** —
 - **Files:** `package.json`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc`, `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), `.env.example`
 - **Do:** npm workspaces (`apps/*`, `packages/*`); strict TS base config; ESLint flat config with `typescript-eslint`; Prettier; root scripts `dev`, `build`, `lint`, `test`, `test:e2e`, `db:migrate`, `db:seed`; `.env.example` with every variable in `CONTEXT.md` §8.
