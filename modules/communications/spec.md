@@ -1,6 +1,6 @@
 # modules/communications/spec.md — Communicate Updates
 
-Status: **DRAFT** (awaiting product owner review)
+Status: **APPROVED** (2026-12-03, product owner: approved at implementation kickoff)
 Open Questions: OQ-1 – OQ-7 resolved with their proposed defaults (2026-12-03, product owner instruction "use the recommended answer"); see `plan.md` §8
 Phase: AI-DLC Phase 2 (Construction), step 1 of 4
 Refers to: [`CONTEXT.md`](../../CONTEXT.md) (approved), [`REQUIREMENTS.md`](../../REQUIREMENTS.md) §6.4, §8, Q4 (approved), [`modules/auth/spec.md`](../auth/spec.md) (approved). Aligned with the cross-module contract (C1–C7: check order, terms, service names, timeline types, domain events, query keys)

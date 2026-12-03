@@ -1,6 +1,6 @@
 # modules/people/tasks.md — Coordinate People: Work Items
 
-Status: **DRAFT** (2026-12-03, generated on product owner request with the recommended answers; awaiting review)
+Status: **APPROVED** (2026-12-03, product owner: approved at implementation kickoff)
 Phase: AI-DLC Phase 2 (Construction), step 3 of 4
 Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (approved). Conventions: [`CONTEXT.md`](../../CONTEXT.md).
 

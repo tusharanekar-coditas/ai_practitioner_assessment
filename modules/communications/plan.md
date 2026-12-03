@@ -1,6 +1,6 @@
 # modules/communications/plan.md — Communicate Updates: Architecture and Approach
 
-Status: **DRAFT** (awaiting product owner review)
+Status: **APPROVED** (2026-12-03, product owner: approved at implementation kickoff)
 Phase: AI-DLC Phase 2 (Construction), step 2 of 4
 Generated from: [`spec.md`](./spec.md) (spec Open Questions OQ-1 – OQ-7 resolved with their proposed defaults, 2026-12-03). Follows [`CONTEXT.md`](../../CONTEXT.md) (approved), incl. cross-module contract C1 – C6.
 

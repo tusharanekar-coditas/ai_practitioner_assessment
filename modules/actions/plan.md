@@ -1,6 +1,6 @@
 # modules/actions/plan.md — Track Actions: Architecture and Approach
 
-Status: **DRAFT** (2026-12-03, generated on product owner request with the recommended answers; awaiting review)
+Status: **APPROVED** (2026-12-03, product owner: approved at implementation kickoff)
 Phase: AI-DLC Phase 2 (Construction), step 2 of 4
 Generated from: [`spec.md`](./spec.md) (approved 2026-12-03). Follows [`CONTEXT.md`](../../CONTEXT.md) (approved), contract C1–C6. Builds on [`modules/auth/plan.md`](../auth/plan.md), [`modules/incidents/plan.md`](../incidents/plan.md) and [`modules/people/plan.md`](../people/plan.md).
 

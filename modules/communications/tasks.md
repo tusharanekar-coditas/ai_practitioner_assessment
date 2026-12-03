@@ -1,6 +1,6 @@
 # modules/communications/tasks.md — Communicate Updates: Work Items
 
-Status: **DRAFT** (awaiting product owner review)
+Status: **APPROVED** (2026-12-03, product owner: approved at implementation kickoff)
 Phase: AI-DLC Phase 2 (Construction), step 3 of 4
 Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md). Conventions: [`CONTEXT.md`](../../CONTEXT.md).
 

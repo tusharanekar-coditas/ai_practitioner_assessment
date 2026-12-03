@@ -1,6 +1,6 @@
 # modules/actions/testcases.md — Track Actions: Test Cases
 
-Status: **DRAFT** (2026-12-03, generated on product owner request with the recommended answers; awaiting review)
+Status: **APPROVED** (2026-12-03, product owner: approved at implementation kickoff)
 Phase: AI-DLC Phase 2 (Construction), step 4 of 4
 Derived from: [`spec.md`](./spec.md) (approved) and [`tasks.md`](./tasks.md). Written **before** any code, so tests check the requirements, not the implementation.
 
