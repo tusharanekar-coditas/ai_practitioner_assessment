@@ -66,7 +66,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** spec §4.4, UC-4 order, UC-6 order, A3, A5, A15
 - **Done when:** TC-2.2 cases pass, including one query per page (no N+1).
 
-### [ ] T-2.3 Write skeleton and routes skeleton
+### [x] T-2.3 Write skeleton and routes skeleton
 - **Depends on:** T-2.2
 - **Files:** `apps/api/src/modules/actions/{actions.service.ts,actions.routes.ts,actions.controller.ts}`, `apps/api/src/app.ts`
 - **Do:** `runActionWrite` per plan §4.3 (lock → fresh read → role → body → record → `afterCommit` → info log); router mounted under `requireAuth` with all six routes (unbuilt ones return `501` until their task); `validate()` with the shared schemas.

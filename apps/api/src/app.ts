@@ -39,6 +39,8 @@ import { createServicesController } from './modules/incidents/services.controlle
 import { createServicesRouter } from './modules/incidents/services.routes';
 import type { ServicesService } from './modules/incidents/services.service';
 import { createServicesService } from './modules/incidents/services.service';
+import type { ActionService } from './modules/actions';
+import { createActionService, createActionsController, createActionsRouter } from './modules/actions';
 import type { ParticipantService, PeopleService } from './modules/people';
 import {
   createParticipantService,
@@ -87,6 +89,8 @@ export interface AppServices {
   participantService: ParticipantService;
   /** `people`: the list and write flows behind the participants and commander endpoints. */
   peopleService: PeopleService;
+  /** `actions`: the action flows behind the `/action-items` endpoints and the ports for `timeline-postmortem`. */
+  actionService: ActionService;
   /** `timeline-postmortem` (early part): `record(tx, input)` and `list`. */
   timelineService: TimelineService;
   postmortemGate: PostmortemGate;
@@ -155,6 +159,16 @@ export function createServices(deps: AppDeps): AppServices {
     timelineService,
     participantService,
   });
+  const actionService = createActionService({
+    prisma,
+    clock,
+    logger,
+    transactions,
+    incidentService,
+    userService,
+    timelineService,
+    participantService,
+  });
   const requireAuth = createRequireAuth(prisma);
   return {
     clock,
@@ -170,6 +184,7 @@ export function createServices(deps: AppDeps): AppServices {
     servicesService,
     participantService,
     peopleService,
+    actionService,
     timelineService,
     postmortemGate,
     requireAuth,
@@ -236,6 +251,8 @@ export function createApp(deps: AppDeps, services: AppServices = createServices(
   );
 
   api.use(createPeopleRouter(createPeopleController(services.peopleService), services.requireAuth));
+
+  api.use(createActionsRouter(createActionsController(services.actionService), services.requireAuth));
 
   api.use(
     '/services',
