@@ -55,7 +55,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PE-R4, UC-11, INC-2 (IC part)
 - **Done when:** TC-E.4 cases pass.
 
-### [ ] T-E.5 Plug the real `CommanderCheck` into the app
+### [x] T-E.5 Plug the real `CommanderCheck` into the app
 - **Depends on:** T-E.4, `incidents` declare task
 - **Files:** `apps/api/src/server.ts`, `apps/api/test/helpers/app.ts`
 - **Do:** `server.ts` passes `participantService.listOpenIncidentsCommandedBy` to `createApp`; `createTestApp()` uses the real one by default, stub on request.
