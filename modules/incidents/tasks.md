@@ -116,7 +116,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-9 tests pass.
 - **Commit:** `feat(incidents): add service catalog endpoints [T-3.1]`
 
-### [ ] T-3.2 `incidentService` ports
+### [x] T-3.2 `incidentService` ports
 - **Depends on:** T-1.5
 - **Files:** `apps/api/src/modules/incidents/{incidents.service.ts,incidents.repository.ts,incidents.mapper.ts}`, `apps/api/test/helpers/incidents.ts`
 - **Do:** `getIncidentOrThrow`, `lockForUpdate` (`FOR UPDATE`), `assertWritable`, `canView` (plan §5.5); test helper `insertIncident({ status, severity, commanderId, serviceIds })` writing rows directly.
