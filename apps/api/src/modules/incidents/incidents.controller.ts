@@ -5,6 +5,7 @@ import type { IncidentService } from './incidents.service';
 
 export interface IncidentsController {
   declare: RequestHandler;
+  get: RequestHandler;
 }
 
 function actorOf(req: Request): Express.AuthUser {
@@ -15,6 +16,11 @@ function actorOf(req: Request): Express.AuthUser {
 /** Parses input, calls one service, shapes the HTTP response (CONTEXT.md section 3.1). */
 export function createIncidentsController(incidentService: IncidentService): IncidentsController {
   return {
+    async get(req, res) {
+      const { ref } = req.validated?.params as { ref: string };
+      res.json(await incidentService.getDetail(actorOf(req), ref));
+    },
+
     async declare(req, res) {
       const detail = await incidentService.declare(actorOf(req), req.validated?.body as DeclareIncidentInput);
       res.status(201).json(detail);

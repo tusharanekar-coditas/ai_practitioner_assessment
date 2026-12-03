@@ -1,4 +1,4 @@
-import { declareIncidentSchema } from '@im/shared';
+import { declareIncidentSchema, incidentRefParamSchema } from '@im/shared';
 import type { RequestHandler, Router } from 'express';
 import { Router as createRouter } from 'express';
 import { validate } from '../../common/validate';
@@ -14,6 +14,8 @@ export function createIncidentsRouter(controller: IncidentsController, requireAu
   router.use(requireAuth);
 
   router.post('/', validate({ body: declareIncidentSchema }), controller.declare);
+  // `GET /incidents/stats` is registered before this route (see T-3.6), or `stats` would be read as a ref.
+  router.get('/:ref', validate({ params: incidentRefParamSchema }), controller.get);
 
   return router;
 }

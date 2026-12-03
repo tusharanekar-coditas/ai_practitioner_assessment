@@ -132,7 +132,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-1 tests pass, including parallel declares get distinct numbers and a forced failure leaves nothing behind.
 - **Commit:** `feat(incidents): add declare incident endpoint [T-3.3]`
 
-### [ ] T-3.4 Incident detail
+### [x] T-3.4 Incident detail
 - **Depends on:** T-3.3
 - **Files:** `apps/api/src/modules/incidents/{incidents.routes.ts,incidents.controller.ts,incidents.service.ts,incidents.mapper.ts}`
 - **Do:** `GET /incidents/:ref` (UUID or `INC-n`), `viewer` from `getRole` + `viewerPermissions`, `declaredBy` and `commander` via batch lookups.

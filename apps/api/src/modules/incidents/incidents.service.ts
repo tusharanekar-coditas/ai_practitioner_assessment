@@ -1,5 +1,5 @@
 import type { DeclareIncidentInput, IncidentDetail } from '@im/shared';
-import { IncidentErrorCode } from '@im/shared';
+import { IncidentErrorCode, parseIncidentRef } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
 import type { Clock } from '../../common/clock';
@@ -48,6 +48,12 @@ export interface IncidentService {
   canView(userId: string, incidentId: string): Promise<'OK' | 'NOT_FOUND'>;
 
   // ---- Flows ----
+
+  /**
+   * UC-7. `ref` is the UUID or the readable number (`INC-0042`, any case, leading zeros optional). Every logged-in
+   * user can read every incident (OQ-6); `viewer` shows what *this* user may do. Unknown incident: `404`.
+   */
+  getDetail(actor: Actor, ref: string): Promise<IncidentDetail>;
 
   /** UC-1. Any active user. The declarer becomes the IC. Returns the new `IncidentDetail` (`201`). */
   declare(actor: Actor, input: DeclareIncidentInput): Promise<IncidentDetail>;
@@ -104,6 +110,17 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
 
     async canView(_userId, incidentId) {
       return (await repo.exists(prisma, incidentId)) ? 'OK' : 'NOT_FOUND';
+    },
+
+    async getDetail(actor, ref) {
+      const parsed = parseIncidentRef(ref);
+      if (!parsed) throw badRequest('Use an incident number such as INC-0042 or an incident id');
+      const row =
+        parsed.kind === 'uuid'
+          ? await repo.findRowById(prisma, parsed.id)
+          : await repo.findRowBySeq(prisma, parsed.seq);
+      if (!row) throw notFound('Incident not found');
+      return buildDetail(row, actor.id);
     },
 
     async declare(actor, input) {
