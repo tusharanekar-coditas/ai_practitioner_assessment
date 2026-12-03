@@ -80,7 +80,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** ACT-1, ACT-3, UC-1, AC-R2 – AC-R5, AC-R9, AC-R10, AC-R12, AC-R15, OQ-1
 - **Done when:** TC-2.4 cases pass, including check order with combined failures.
 
-### [ ] T-2.5 Change status
+### [x] T-2.5 Change status
 - **Depends on:** T-2.4
 - **Files:** `apps/api/src/modules/actions/{actions.service.ts,actions.controller.ts,actions.routes.ts}`
 - **Do:** `POST /action-items/:id/status` per plan §4.4 UC-2: owner or IC, Closed rule by type, transition table, `endedAt`, no-op on same status (A8).

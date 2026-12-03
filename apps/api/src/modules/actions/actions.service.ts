@@ -1,22 +1,31 @@
 import type {
   ActionField,
   ActionItemView,
+  ActionStatus,
   ActionType,
+  ChangeActionStatusInput,
   CreateActionItemInput,
   IncidentRole,
 } from '@im/shared';
-import { ActionErrorCode, ErrorCode } from '@im/shared';
+import { ActionErrorCode, ErrorCode, IncidentErrorCode } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
 import type { Clock } from '../../common/clock';
 import type { Tx, TransactionRunner } from '../../common/db';
-import { AppError, badRequest, notFound } from '../../common/errors';
+import { AppError, badRequest, conflict, forbidden, notFound } from '../../common/errors';
 import type { PendingEvents } from '../../common/event-bus';
 import type { UserService } from '../auth/users.service';
 import type { IncidentCore, IncidentService } from '../incidents';
+import { incidentClosed } from '../incidents';
 import type { ParticipantService } from '../people';
 import type { TimelineService } from '../timeline-postmortem';
-import { actionPermissions, normalizeDescription } from './actions.domain';
+import {
+  actionPermissions,
+  authorizeActionWrite,
+  checkClosedForStatus,
+  normalizeDescription,
+  planStatusChange,
+} from './actions.domain';
 import { queueActionEvent } from './actions.events';
 import { toActionItemView } from './actions.mapper';
 import type { ActionRecord, ActionViewRow } from './actions.repository';
@@ -161,6 +170,8 @@ export interface ActionService {
   readonly write: ActionWriteRunner;
   /** UC-1. Participants with role COMMANDER, COMMS_LEAD or RESPONDER, incident not CLOSED. */
   create(actor: Actor, incidentId: string, input: CreateActionItemInput): Promise<ActionItemView>;
+  /** UC-2. The owner or the IC. Same status is a no-op `200`. */
+  changeStatus(actor: Actor, actionId: string, input: ChangeActionStatusInput): Promise<ActionItemView>;
 }
 
 /** Roles that may create actions (AC-R2). Observers are read-only. */
@@ -261,8 +272,60 @@ export function createActionService(deps: ActionServiceDeps): ActionService {
     return { actionId, event: { name: 'action.created' } };
   }
 
+  /**
+   * UC-2 steps after the lock (plan A7, A8): owner or IC (`403`), Closed rule by type (`409`), transition (`409`) or
+   * no-op, update, `ACTION_UPDATED`, `action.updated`. The Closed rule runs before the no-op check.
+   */
+  async function statusBody(ctx: ActionWriteContext, to: ActionStatus): Promise<WriteOutcome> {
+    const { tx, actor, incident, now } = ctx;
+    const action = ctx.action!;
+    if (!authorizeActionWrite({ viewerId: actor.id, viewerRole: ctx.role, ownerId: action.ownerId }).ok) {
+      throw forbidden('Only the owner or the Incident Commander can change this action');
+    }
+    if (!checkClosedForStatus({ incidentStatus: incident.status, type: action.type }).ok)
+      throw incidentClosed();
+    const plan = planStatusChange({ from: action.status, to, now });
+    if (!plan.ok) {
+      if (plan.code === 'NO_CHANGE') return { actionId: action.id };
+      throw conflict(
+        IncidentErrorCode.INVALID_TRANSITION,
+        `An action cannot go from ${plan.details.from} to ${plan.details.to}`,
+        plan.details,
+      );
+    }
+    await repo.update(tx, action.id, { status: plan.status, endedAt: plan.endedAt });
+    await timelineService.record(tx, {
+      incidentId: incident.id,
+      type: 'ACTION_UPDATED',
+      actorId: actor.id,
+      occurredAt: now,
+      details: {
+        actionItemId: action.id,
+        title: action.title,
+        changes: { status: { from: action.status, to: plan.status } },
+      },
+    });
+    queueActionEvent(
+      { events: ctx.events, incidentId: incident.id, actorId: actor.id, occurredAt: now },
+      'action.updated',
+      {
+        actionId: action.id,
+        ownerId: action.ownerId,
+        type: action.type,
+        status: plan.status,
+        fields: ['status'],
+      },
+    );
+    return { actionId: action.id, event: { name: 'action.updated', fields: ['status'] } };
+  }
+
   return {
     write,
+
+    async changeStatus(actor, actionId, input) {
+      await write.run(actor, { actionId }, (ctx) => statusBody(ctx, input.status));
+      return viewOf(actionId, actor.id);
+    },
 
     async create(actor, incidentId, input) {
       const { actionId } = await write.run(actor, { incidentId }, (ctx) =>
