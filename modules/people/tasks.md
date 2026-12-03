@@ -161,7 +161,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-6, INC-8, NFR-4, NFR-6
 - **Done when:** TC-2.2 cases pass.
 
-### [ ] T-2.3 Self controls: join, own role, leave
+### [x] T-2.3 Self controls: join, own role, leave
 - **Depends on:** T-2.2
 - **Files:** `apps/web/src/features/people/{PeoplePanel.tsx,SelfControls.tsx}`
 - **Do:** Join (Responder/Observer) for non-participants; Responder ↔ Observer switch; Comms Lead step down; Leave (disabled for IC with "Hand off command first").

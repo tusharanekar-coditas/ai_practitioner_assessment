@@ -1,7 +1,9 @@
 import type { IncidentDetail } from '@im/shared';
+import { useMe } from '@/features/auth/hooks/useMe';
 import { groupParticipants } from './groupParticipants';
 import { useParticipants } from './hooks/useParticipants';
 import { ParticipantRow } from './ParticipantRow';
+import { SelfControls } from './SelfControls';
 
 /**
  * The People panel of the incident page (PPL-6, INC-8): participants grouped in role order, empty groups showing
@@ -10,6 +12,11 @@ import { ParticipantRow } from './ParticipantRow';
  */
 export function PeoplePanel({ incident }: { incident: IncidentDetail }) {
   const people = useParticipants(incident.id);
+  const me = useMe().data;
+  const isClosed = incident.status === 'CLOSED';
+  // The viewer's own role comes from the participants list (UC-8): there is no "my role" endpoint.
+  const myRole = people.data?.find((p) => p.userId === me?.id)?.role ?? null;
+  const canAct = !isClosed && people.isSuccess && me !== undefined;
 
   return (
     <section aria-labelledby="people-heading" className="flex flex-col gap-3">
@@ -22,6 +29,7 @@ export function PeoplePanel({ incident }: { incident: IncidentDetail }) {
           Could not load the people on this incident.
         </p>
       )}
+      {canAct && me && <SelfControls incidentId={incident.id} userId={me.id} myRole={myRole} />}
       {people.data && (
         <div className="grid gap-4 md:grid-cols-2">
           {groupParticipants(people.data).map((group) => (
