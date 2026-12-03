@@ -79,6 +79,29 @@ export const peopleRepository = {
     return rows.map((r) => r.incident);
   },
 
+  /** Inserts a participant at `now` (joined and role-since share the instant of the change). */
+  async create(
+    db: Db,
+    data: { incidentId: string; userId: string; role: IncidentRole; addedById: string; now: Date },
+  ): Promise<void> {
+    const { now, ...rest } = data;
+    await db.participant.create({ data: { ...rest, createdAt: now, roleSince: now } });
+  },
+
+  /** Deletes the participant row (leave, remove). The timeline keeps the history (spec P12). */
+  async delete(db: Db, incidentId: string, userId: string): Promise<void> {
+    await db.participant.delete({ where: { incidentId_userId: { incidentId, userId } } });
+  },
+
+  /** One participant as a view, or `null`. */
+  async findView(db: Db, incidentId: string, userId: string): Promise<ParticipantView | null> {
+    const row = await db.participant.findUnique({
+      where: { incidentId_userId: { incidentId, userId } },
+      select: viewSelect,
+    });
+    return row ? toParticipantView(row) : null;
+  },
+
   /** One page of participant views in display order (P6): role (enum order), oldest roleSince, id. */
   async listViews(
     db: Db,

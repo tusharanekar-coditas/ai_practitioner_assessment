@@ -24,6 +24,9 @@ import type { UserService } from '../auth/users.service';
 import type { IncidentCore, IncidentService } from '../incidents';
 import type { TimelineService } from '../timeline-postmortem';
 import type { ParticipantState } from './people.domain';
+import { checkJoin, checkLeave, findParticipant } from './people.domain';
+import { unwrap } from './people.errors';
+import { queueParticipantEvent } from './people.events';
 import { peopleRepository as repo } from './people.repository';
 
 /**
@@ -218,7 +221,28 @@ export interface PeopleService {
 const notImplemented = () => new AppError(501, 'NOT_IMPLEMENTED', 'Not implemented yet');
 
 export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
-  const { prisma, incidentService } = deps;
+  const { prisma, logger, incidentService, timelineService } = deps;
+  const runWrite = createParticipantWriteRunner(deps);
+
+  /** Info log of a committed change (spec section 10). Never logs free text. */
+  const logWrite = (verb: string, actor: Actor, incidentId: string, targetUserId: string) =>
+    logger.info(
+      { event: `participant.${verb}`, actorId: actor.id, incidentId, targetUserId },
+      'People change',
+    );
+
+  const eventContext = (ctx: WriteContext) => ({
+    events: ctx.events,
+    incidentId: ctx.incident.id,
+    actorId: ctx.actor.id,
+    occurredAt: ctx.now,
+  });
+
+  const viewOf = async (ctx: WriteContext, userId: string): Promise<ParticipantView> => {
+    const view = await repo.findView(ctx.tx, ctx.incident.id, userId);
+    if (!view) throw new Error(`Participant ${userId} vanished inside its own transaction`);
+    return view;
+  };
 
   return {
     async list(incidentId, query) {
@@ -226,12 +250,48 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       const { items, total } = await repo.listViews(prisma, incidentId, query);
       return { items, total, page: query.page, pageSize: query.pageSize };
     },
-    join: async () => {
-      throw notImplemented();
+
+    async join(actor, incidentId, role) {
+      const view = await runWrite(incidentId, actor, async (ctx) => {
+        // Anyone logged in may join: no 403 step. Closed check, then the rules (C1).
+        await incidentService.assertWritable(ctx.tx, incidentId);
+        unwrap(checkJoin(ctx.ps, actor.id));
+        await repo.create(ctx.tx, { incidentId, userId: actor.id, role, addedById: actor.id, now: ctx.now });
+        await timelineService.record(ctx.tx, {
+          incidentId,
+          type: 'PARTICIPANT_JOINED',
+          actorId: actor.id,
+          occurredAt: ctx.now,
+          details: { user: userRef(actor), role },
+        });
+        queueParticipantEvent(eventContext(ctx), 'participant.joined', { userId: actor.id, role });
+        return viewOf(ctx, actor.id);
+      });
+      logWrite('joined', actor, incidentId, actor.id);
+      return view;
     },
-    leave: async () => {
-      throw notImplemented();
+
+    async leave(actor, incidentId) {
+      await runWrite(incidentId, actor, async (ctx) => {
+        const { participant } = unwrap(findParticipant(ctx.ps, actor.id));
+        await incidentService.assertWritable(ctx.tx, incidentId);
+        unwrap(checkLeave(ctx.ps, actor.id));
+        await repo.delete(ctx.tx, incidentId, actor.id);
+        await timelineService.record(ctx.tx, {
+          incidentId,
+          type: 'PARTICIPANT_LEFT',
+          actorId: actor.id,
+          occurredAt: ctx.now,
+          details: { user: userRef(actor), role: participant.role },
+        });
+        queueParticipantEvent(eventContext(ctx), 'participant.left', {
+          userId: actor.id,
+          role: participant.role,
+        });
+      });
+      logWrite('left', actor, incidentId, actor.id);
     },
+
     add: async () => {
       throw notImplemented();
     },

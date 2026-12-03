@@ -101,7 +101,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-6, UC-8, PE-R16
 - **Done when:** TC-1.5 cases pass.
 
-### [ ] T-1.6 Join and leave
+### [x] T-1.6 Join and leave
 - **Depends on:** T-1.5
 - **Files:** `apps/api/src/modules/people/{people.routes.ts,people.controller.ts,people.service.ts}`
 - **Do:** `POST /participants/me`, `DELETE /participants/me`, and `DELETE /participants/:userId` when `userId = req.user.id` (P10). Flows UC-1, UC-5 per plan §4.6; info logs.
