@@ -1,6 +1,6 @@
 # modules/people/spec.md — Coordinate People
 
-Status: **DRAFT** (2026-12-03, awaiting product owner approval)
+Status: **APPROVED** (2026-12-03, product owner: every Open Question answered with its proposed default; §12 changes applied)
 Phase: AI-DLC Phase 2 (Construction), step 1 of 4
 Refers to: [`CONTEXT.md`](../../CONTEXT.md) (approved), [`REQUIREMENTS.md`](../../REQUIREMENTS.md) §4.2, §6.3, §8 (approved), [`modules/auth/spec.md`](../auth/spec.md) (approved), cross-module contract C1–C7 (names, signatures, events)
 
@@ -20,6 +20,7 @@ Tracks who works on each incident and in which incident role. Members join and l
 | PPL-4 | Participants leave the incident (IC must hand off first) | Must |
 | PPL-5 | Every role change, join and leave is recorded on the timeline | Must |
 | PPL-6 | Incident page lists participants grouped by role | Must |
+| PPL-7 | Admin reassigns the IC of any non-Closed incident (added to `REQUIREMENTS.md` 2026-12-03, OQ-3) | Must |
 | INC-2 (part) | Declarer becomes IC | Must (declare flow owned by `incidents`, see OQ-1) |
 | INC-8 (part) | Detail page header shows IC; page shows people | Must |
 | RT-1 (part) | Participant changes reach viewers live | Must (push owned by `realtime`) |
@@ -29,7 +30,7 @@ Tracks who works on each incident and in which incident role. Members join and l
 
 ## 3. Clarification Log (module level)
 
-The product owner was not available while drafting. Rows marked *proposed* follow an Open Question default (§11) and need sign-off.
+Rows marked *proposed* followed an Open Question default (§11). The product owner accepted every default on 2026-12-03, so they now hold.
 
 | # | Question | Decision | Source |
 |---|----------|----------|--------|
@@ -96,7 +97,7 @@ Written only through `timelineService.record(tx, { incidentId, type, actorId, de
 | `PARTICIPANT_ROLE_CHANGED` | Role changed by IC or self (UC-3, UC-4) | `{ user, from, to }` |
 | `PARTICIPANT_LEFT` | Self-leave (UC-5) | `{ user, role }` |
 | `PARTICIPANT_REMOVED` | IC removes a user (UC-6) | `{ user, role }` |
-| `COMMANDER_CHANGED` | Handoff or Admin reassign (UC-7) | `{ fromUser, toUser, formerCommanderRole, byAdmin }` |
+| `COMMANDER_CHANGED` | Handoff or Admin reassign (UC-7) | `{ from, to, formerCommanderRole }` (schema owned by timeline-postmortem spec §4.1). An Admin reassign shows as `actorId ≠ from.id` (changed 2026-12-03, plan P2) |
 
 The declarer's IC row writes no people entry. The `incidents` `INCIDENT_DECLARED` entry names the IC (C3, OQ-1).
 
@@ -181,8 +182,8 @@ All paths are under `/api/v1/incidents/:incidentId/...`. "Caller" is `req.user`.
 - Target is the IC → `409 COMMANDER_MUST_HAND_OFF`.
 
 ### UC-7 Hand off IC (PPL-3, PPL-5) and Admin reassign (see OQ-2, OQ-3)
-- **Given** the caller is IC, **when** they hand off to another current participant (`userId`), **then** in one transaction the target's role becomes `COMMANDER`, the old IC's role becomes `formerCommanderRole` (default `RESPONDER`), both `roleSince` update, `COMMANDER_CHANGED` is written with `byAdmin: false`, `participant.commander-changed` is emitted (and no other people event), and the response is `200 { commander: ParticipantView, formerCommander: ParticipantView }`.
-- **Given** the caller is an Admin and **not** the IC, **when** they reassign to any active user, **then** the same happens with `byAdmin: true`. If the target is not a participant, they are added in the same transaction and a `PARTICIPANT_ADDED` entry (`role: COMMANDER`) is written before `COMMANDER_CHANGED`. Still only `participant.commander-changed` is emitted.
+- **Given** the caller is IC, **when** they hand off to another current participant (`userId`), **then** in one transaction the target's role becomes `COMMANDER`, the old IC's role becomes `formerCommanderRole` (default `RESPONDER`), both `roleSince` update, `COMMANDER_CHANGED` is written, `participant.commander-changed` is emitted (and no other people event), and the response is `200 { commander: ParticipantView, formerCommander: ParticipantView }`.
+- **Given** the caller is an Admin and **not** the IC, **when** they reassign to any active user, **then** the same happens, with the Admin as `actorId`. If the target is not a participant, they are added in the same transaction and a `PARTICIPANT_ADDED` entry (`role: COMMANDER`) is written before `COMMANDER_CHANGED`. Still only `participant.commander-changed` is emitted.
 - An Admin who is the IC follows the IC path.
 - If the target was the Comms Lead, the Comms Lead slot becomes free, so `formerCommanderRole: COMMS_LEAD` is allowed. If another user holds `COMMS_LEAD`, that value → `409 COMMS_LEAD_TAKEN`.
 - `formerCommanderRole` is `COMMANDER` → `400 VALIDATION_ERROR`.
@@ -325,12 +326,12 @@ Service object `participantService` in `apps/api/src/modules/people/` (C3).
 - Self endpoints use `req.user.id`, never a user ID from the body, so a user can't join or leave on someone else's behalf.
 - Log each write as `{ event: 'participant.<verb>', actorId, incidentId, targetUserId }` at `info` (`CONTEXT.md` §6.7).
 
-## 11. Open Questions (need product owner answer)
+## 11. Open Questions (answered 2026-12-03)
 
-The spec above is written with the proposed defaults.
+The product owner accepted the proposed default for every question: **OQ-1 = (a), OQ-2 = (d), OQ-3 = (b), OQ-4 = (a), OQ-5 = (a), OQ-6 = (a), OQ-7 = (a)**.
 
-| # | Question | Options | Proposed default |
-|---|----------|---------|------------------|
+| # | Question | Options | Decision |
+|---|----------|---------|----------|
 | OQ-1 | How is the declarer's `COMMANDER` Participant created, given `incidents` is built before `people`? | (a) The minimal `Participant` model, the read functions and `participantService.addInitialCommander(tx, incidentId, userId)` are built early, during the `incidents` build, inside `modules/people/`; `incidents` calls it in its declare transaction. (b) `Incident` stores a `commanderId` column and `people` keeps it in sync. (c) `people` listens to `incident.declared` and inserts the row after commit | (a), per contract C3. One source of truth, the incident is never without an IC even for a moment, and the real `auth` `CommanderCheck` is plugged in at the same time. No separate join entry; the `INCIDENT_DECLARED` entry names the IC |
 | OQ-2 | What role does the old IC get after a handoff? | (a) Always `RESPONDER`. (b) Always `OBSERVER`. (c) They leave the incident. (d) IC chooses, with a default | (d), default `RESPONDER`; `OBSERVER` or `COMMS_LEAD` (if free) allowed |
 | OQ-3 | What can an Admin do on an incident where they are not IC? | (a) Nothing beyond a Member. (b) Reassign the IC to any active user (covers an absent IC, and unblocks deactivating that IC per AU-R15). (c) Full IC powers on every incident | (b) |
@@ -339,9 +340,9 @@ The spec above is written with the proposed defaults.
 | OQ-6 | Can the IC remove other participants? PPL-2 only names add and change | (a) Yes, anyone except themself. (b) No; only self-leave | (a). Needed to undo a wrong add and to tidy deactivated users |
 | OQ-7 | Can a participant change their own role? | (a) Yes, `RESPONDER` ↔ `OBSERVER`, and Comms Lead may step down. (b) No; only the IC changes roles | (a). A user could already leave and rejoin with the other role |
 
-## 12. Changes Needed in Approved Files (need sign-off)
+## 12. Changes to Approved Files
 
-Not applied. Each needs product owner approval before `plan.md`.
+Approved by the product owner on 2026-12-03 and applied (see `plan.md` §8).
 
 1. **`REQUIREMENTS.md` §4.1** (if OQ-3 = b): Admin row adds "reassign the Incident Commander of any non-Closed incident".
 2. **`REQUIREMENTS.md` §6.3**:
@@ -349,7 +350,7 @@ Not applied. Each needs product owner approval before `plan.md`.
    - PPL-2: add "and removes participants" (OQ-6).
    - Add **PPL-7** (Must, if OQ-3 = b): Admin reassigns the IC of any non-Closed incident; the change is recorded on the timeline.
 3. **`CONTEXT.md` §6.5 (owner and signature of `requireIncidentRole`) and §9 (early `Participant` build split)**: Covered by the central CONTEXT.md update (contract C3).
-4. **`modules/auth/plan.md` §4.6** (possible): deactivation and an IC handoff to the same user can race (PE-R18). `people/plan.md` will propose a shared lock order (e.g. both flows lock the target `User` row first). If that needs a change to the auth deactivate flow, it comes back here for sign-off.
+4. **`modules/auth/plan.md` §4.6** (possible): deactivation and an IC handoff to the same user can race (PE-R18). `people/plan.md` will propose a shared lock order (e.g. both flows lock the target `User` row first). Resolved in `plan.md` P3 / §3.5: `userService.lockActiveUser` plus `CommanderCheck` read inside the deactivate transaction; auth spec §9.1 and plan §4.6/§4.7 updated.
 
 ## 13. Out of Scope (this module)
 
@@ -371,6 +372,7 @@ Not applied. Each needs product owner approval before `plan.md`.
 | PPL-4 | PE-R8 | UC-5 |
 | PPL-5 / NFR-2 | PE-R13 | UC-1 – UC-7 |
 | PPL-6 | PE-R16 | UC-8, UI §8 |
+| PPL-7 | PE-R10, PE-R18 | UC-7 (Admin path) |
 | INC-2 (IC part) | PE-R4 | UC-11, OQ-1 |
 | INC-8 (people part) | PE-R16 | UC-8, `getCommander` |
 | AUTH-8 / AU-R15 | PE-R18 | UC-10 |
@@ -379,4 +381,6 @@ Not applied. Each needs product owner approval before `plan.md`.
 
 ## 15. Next Step
 
-**Gate:** product owner answers §11, approves this `spec.md` and the §12 changes. Then `modules/people/plan.md`.
+Approved. Next: `modules/people/plan.md`.
+
+Note added at approval: `COMMANDER_CHANGED.details` now uses the timeline-postmortem schema `{ from, to, formerCommanderRole }` (no `byAdmin`).
