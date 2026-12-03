@@ -120,7 +120,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** spec §4.1, §4.4
 - **Done when:** repository integration tests pass.
 
-### [ ] T-1.7 Login throttle
+### [x] T-1.7 Login throttle
 - **Depends on:** T-1.3, T-1.1
 - **Files:** `apps/api/src/modules/auth/login-throttle.ts`
 - **Do:** load / record failure / clear, using `nextThrottleState` and the injected clock.

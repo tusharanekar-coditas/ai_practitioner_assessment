@@ -65,6 +65,11 @@ describe('nextThrottleState', () => {
     expect(nextThrottleState(failures(3), 'success', at(1))).toEqual(EMPTY_THROTTLE_STATE);
   });
 
+  it('a failure while the email is locked keeps the lock unchanged', () => {
+    const locked: ThrottleState = { failedCount: 0, windowStart: null, lockedUntil: at(15) };
+    expect(nextThrottleState(locked, 'failure', at(5))).toEqual(locked);
+  });
+
   it('a failure after an expired lock starts fresh and clears the old lock', () => {
     const locked: ThrottleState = { failedCount: 0, windowStart: null, lockedUntil: at(15) };
     expect(nextThrottleState(locked, 'failure', at(20))).toEqual({

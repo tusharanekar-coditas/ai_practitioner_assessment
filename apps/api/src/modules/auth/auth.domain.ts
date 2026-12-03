@@ -31,6 +31,8 @@ export function nextThrottleState(
   now: Date,
 ): ThrottleState {
   if (outcome === 'success') return { ...EMPTY_THROTTLE_STATE };
+  // Parallel guesses that were already in flight when the lock started must not undo it.
+  if (isLocked(state, now).locked) return state;
 
   const windowOpen =
     state.windowStart !== null && now.getTime() - state.windowStart.getTime() < THROTTLE_WINDOW_MS;
