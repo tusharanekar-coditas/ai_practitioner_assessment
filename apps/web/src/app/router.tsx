@@ -5,6 +5,7 @@ import { RequireAdmin } from '@/features/auth/RequireAdmin';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { RequirePasswordChanged } from '@/features/auth/RequirePasswordChanged';
 import { DashboardPage } from '@/features/incidents/DashboardPage';
+import { DeclareIncidentPage } from '@/features/incidents/DeclareIncidentPage';
 import { IncidentListPage } from '@/features/incidents/IncidentListPage';
 import { UsersAdminPage } from '@/features/users/UsersAdminPage';
 
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/', element: <DashboardPage /> },
               { path: '/incidents', element: <IncidentListPage /> },
+              { path: '/incidents/new', element: <DeclareIncidentPage /> },
               {
                 path: '/admin/users',
                 element: <RequireAdmin />,

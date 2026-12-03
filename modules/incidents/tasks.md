@@ -240,7 +240,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** component tests pass.
 - **Commit:** `feat(incidents): add incident list page [T-4.3]`
 
-### [ ] T-4.4 Declare incident page
+### [x] T-4.4 Declare incident page
 - **Depends on:** T-4.1
 - **Files:** `apps/web/src/features/incidents/DeclareIncidentPage.tsx`, `apps/web/src/app/router.tsx`
 - **Do:** one-screen form per plan §6.3; navigate to the new incident; empty-catalog message.
