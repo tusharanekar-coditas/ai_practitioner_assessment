@@ -126,7 +126,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** UC-4, UC-6, C6, A18
 - **Done when:** TC-3.1 cases pass.
 
-### [ ] T-3.2 Actions panel (read view)
+### [x] T-3.2 Actions panel (read view)
 - **Depends on:** T-3.1, incidents detail slot registry
 - **Files:** `apps/web/src/features/actions/{ActionsPanel.tsx,ActionRow.tsx,register.ts}`
 - **Do:** register slot `actions`; Mitigation and Follow-up groups in server order; status badge, owner with "inactive" badge, local due date, Overdue badge, "from postmortem" marker; read-only note on Closed; laptop and tablet widths.

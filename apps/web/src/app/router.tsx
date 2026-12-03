@@ -8,7 +8,8 @@ import { DashboardPage } from '@/features/incidents/DashboardPage';
 import { DeclareIncidentPage } from '@/features/incidents/DeclareIncidentPage';
 import { IncidentDetailPage } from '@/features/incidents/detail/IncidentDetailPage';
 import { IncidentListPage } from '@/features/incidents/IncidentListPage';
-// Importing the people feature registers its panel in the `people` slot of the incident page.
+// Importing a feature registers its panel in its slot of the incident page.
+import '@/features/actions';
 import '@/features/people';
 import { ServicesAdminPage } from '@/features/services/ServicesAdminPage';
 import { UsersAdminPage } from '@/features/users/UsersAdminPage';
