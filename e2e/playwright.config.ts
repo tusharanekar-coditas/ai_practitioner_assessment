@@ -1,4 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { config as loadDotenv } from 'dotenv';
+import { fileURLToPath } from 'node:url';
+
+// Seeded account credentials (SEED_ADMIN_EMAIL, ...) come from the repo-root .env.
+loadDotenv({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
 /**
  * End-to-end tests (CONTEXT.md section 7). They run against a running stack:

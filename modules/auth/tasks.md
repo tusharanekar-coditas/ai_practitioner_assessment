@@ -201,7 +201,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** UC-6 – UC-10, spec §8
 - **Done when:** component tests pass for each dialog's success and error paths.
 
-### [ ] T-2.6 End-to-end journeys
+### [x] T-2.6 End-to-end journeys
 - **Depends on:** T-2.5, T-1.12, T-0.8
 - **Files:** `e2e/auth.spec.ts`
 - **Do:** journeys from plan §6: seeded Admin logs in → creates user → new user logs in → forced change → home; Admin deactivates user → user's next action sends them to login; unauthenticated visit to `/admin/users` → login.
