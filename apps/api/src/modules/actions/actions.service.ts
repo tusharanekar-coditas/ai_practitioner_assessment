@@ -6,6 +6,7 @@ import type {
   ChangeActionStatusInput,
   CreateActionItemInput,
   IncidentRole,
+  UpdateActionItemInput,
 } from '@im/shared';
 import { ActionErrorCode, ErrorCode, IncidentErrorCode } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
@@ -22,7 +23,9 @@ import type { TimelineService } from '../timeline-postmortem';
 import {
   actionPermissions,
   authorizeActionWrite,
+  checkClosedForEdit,
   checkClosedForStatus,
+  diffActionDetails,
   normalizeDescription,
   planStatusChange,
 } from './actions.domain';
@@ -170,6 +173,8 @@ export interface ActionService {
   readonly write: ActionWriteRunner;
   /** UC-1. Participants with role COMMANDER, COMMS_LEAD or RESPONDER, incident not CLOSED. */
   create(actor: Actor, incidentId: string, input: CreateActionItemInput): Promise<ActionItemView>;
+  /** UC-3. The owner or the IC edits title, description, due date and owner. No real change is a no-op `200`. */
+  update(actor: Actor, actionId: string, input: UpdateActionItemInput): Promise<ActionItemView>;
   /** UC-2. The owner or the IC. Same status is a no-op `200`. */
   changeStatus(actor: Actor, actionId: string, input: ChangeActionStatusInput): Promise<ActionItemView>;
 }
@@ -319,8 +324,62 @@ export function createActionService(deps: ActionServiceDeps): ActionService {
     return { actionId: action.id, event: { name: 'action.updated', fields: ['status'] } };
   }
 
+  /**
+   * UC-3 steps after the lock (plan A7, A8, A10): owner or IC (`403`), owner check only on a real owner change
+   * (`400`), Closed rule for both types (`409`), diff or no-op, update, one `ACTION_UPDATED` listing every changed
+   * field, `action.updated`. A description change is `{ changed: true }`: the text is never copied.
+   */
+  async function editBody(ctx: ActionWriteContext, input: UpdateActionItemInput): Promise<WriteOutcome> {
+    const { tx, actor, incident, now } = ctx;
+    const action = ctx.action!;
+    if (!authorizeActionWrite({ viewerId: actor.id, viewerRole: ctx.role, ownerId: action.ownerId }).ok) {
+      throw forbidden('Only the owner or the Incident Commander can change this action');
+    }
+    const newOwner =
+      input.ownerId !== undefined && input.ownerId !== action.ownerId
+        ? await requireActiveOwner(tx, input.ownerId)
+        : null;
+    if (!checkClosedForEdit({ incidentStatus: incident.status }).ok) throw incidentClosed();
+
+    const diff = diffActionDetails(action, input);
+    if (diff.fields.length === 0) return { actionId: action.id };
+
+    let owner: { from: { id: string; name: string }; to: { id: string; name: string } } | undefined;
+    if (diff.ownerChange && newOwner) {
+      const names = await userService.getSummariesByIds([diff.ownerChange.fromId], { tx });
+      const from = names.get(diff.ownerChange.fromId);
+      owner = { from: { id: diff.ownerChange.fromId, name: from?.name ?? '' }, to: newOwner };
+    }
+    await repo.update(tx, action.id, diff.data);
+    const title = diff.data.title ?? action.title;
+    await timelineService.record(tx, {
+      incidentId: incident.id,
+      type: 'ACTION_UPDATED',
+      actorId: actor.id,
+      occurredAt: now,
+      details: { actionItemId: action.id, title, changes: { ...diff.changes, ...(owner ? { owner } : {}) } },
+    });
+    queueActionEvent(
+      { events: ctx.events, incidentId: incident.id, actorId: actor.id, occurredAt: now },
+      'action.updated',
+      {
+        actionId: action.id,
+        ownerId: diff.data.ownerId ?? action.ownerId,
+        type: action.type,
+        status: action.status,
+        fields: diff.fields,
+      },
+    );
+    return { actionId: action.id, event: { name: 'action.updated', fields: diff.fields } };
+  }
+
   return {
     write,
+
+    async update(actor, actionId, input) {
+      await write.run(actor, { actionId }, (ctx) => editBody(ctx, input));
+      return viewOf(actionId, actor.id);
+    },
 
     async changeStatus(actor, actionId, input) {
       await write.run(actor, { actionId }, (ctx) => statusBody(ctx, input.status));

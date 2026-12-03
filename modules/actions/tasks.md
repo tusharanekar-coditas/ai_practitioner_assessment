@@ -87,7 +87,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** ACT-2, ACT-4, UC-2, AC-R6, AC-R7, AC-R9 – AC-R12, AC-R14, AC-R18, OQ-3, OQ-5, OQ-6
 - **Done when:** TC-2.5 cases pass.
 
-### [ ] T-2.6 Edit details and reassign
+### [x] T-2.6 Edit details and reassign
 - **Depends on:** T-2.5
 - **Files:** `apps/api/src/modules/actions/{actions.service.ts,actions.controller.ts,actions.routes.ts}`
 - **Do:** `PATCH /action-items/:id` per plan §4.4 UC-3: owner or IC, owner check only on a real owner change (A10), Closed → `409` for both types, diff with one entry listing every changed field, no-op on no change.

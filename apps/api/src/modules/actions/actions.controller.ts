@@ -1,4 +1,4 @@
-import type { ChangeActionStatusInput, CreateActionItemInput } from '@im/shared';
+import type { ChangeActionStatusInput, CreateActionItemInput, UpdateActionItemInput } from '@im/shared';
 import type { RequestHandler } from 'express';
 import type { ActionService } from './actions.service';
 
@@ -29,7 +29,11 @@ export function createActionsController(service: ActionService): ActionsControll
       res.status(201).json(await service.create(req.user!, incidentId, body));
     },
     get: notBuilt,
-    update: notBuilt,
+    async update(req, res) {
+      const { id } = req.validated?.params as { id: string };
+      const body = req.validated?.body as UpdateActionItemInput;
+      res.json(await service.update(req.user!, id, body));
+    },
     async changeStatus(req, res) {
       const { id } = req.validated?.params as { id: string };
       const body = req.validated?.body as ChangeActionStatusInput;
