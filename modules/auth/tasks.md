@@ -155,7 +155,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** A9, AU-R16, UC-10
 - **Done when:** UC-10 tests pass (Member never sees inactive users, `appRole` or other Admin-only fields; Admin filters work; pagination shape matches `CONTEXT.md` §6.4).
 
-### [ ] T-1.12 Seed script
+### [x] T-1.12 Seed script
 - **Depends on:** T-1.4, T-1.6
 - **Files:** `apps/api/prisma/seed.ts`, `apps/api/package.json`
 - **Do:** Zod-checked env; upsert first Admin (no change on re-run); demo Members `alice@example.test`, `bob@example.test` with `SEED_DEMO_PASSWORD`.
