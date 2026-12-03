@@ -188,7 +188,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-4 tests pass.
 - **Commit:** `feat(incidents): add replace services endpoint [T-3.10]`
 
-### [ ] T-3.11 Edit title and summary
+### [x] T-3.11 Edit title and summary
 - **Depends on:** T-3.8
 - **Files:** `apps/api/src/modules/incidents/{incidents.routes.ts,incidents.controller.ts,incidents.service.ts}`
 - **Do:** `PATCH /incidents/:id` per plan §5.3; `INCIDENT_DETAILS_CHANGED` with only changed fields.

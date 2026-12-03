@@ -9,6 +9,7 @@ import type {
   IncidentSummary,
   Paginated,
   ReplaceServicesInput,
+  UpdateIncidentInput,
 } from '@im/shared';
 import { IncidentErrorCode, parseIncidentRef } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
@@ -20,7 +21,7 @@ import type { UserService } from '../auth/users.service';
 import type { ParticipantService } from '../people';
 import type { PostmortemGate, TimelineService } from '../timeline-postmortem';
 import type { IncidentCore, IncidentRow } from './incidents.mapper';
-import { checkStatusTransition, diffServices, statusTimestamps } from './incidents.domain';
+import { checkStatusTransition, diffDetails, diffServices, statusTimestamps } from './incidents.domain';
 import { toIncidentCore, toIncidentDetail, toIncidentSummary } from './incidents.mapper';
 import { incidentsRepository as repo } from './incidents.repository';
 import type { ServicesService } from './services.service';
@@ -96,6 +97,12 @@ export interface IncidentService {
    * stay (IN-R10). Records `SERVICES_CHANGED` with name snapshots, queues `incident.details-updated`.
    */
   replaceServices(actor: Actor, incidentId: string, input: ReplaceServicesInput): Promise<IncidentDetail>;
+
+  /**
+   * UC-5. IC or Responder edit `title` and / or `summary` (OQ-3). Values equal to the current ones are a no-op.
+   * Records `INCIDENT_DETAILS_CHANGED` with `from` / `to` of the changed fields only; the event lists the field names.
+   */
+  updateDetails(actor: Actor, incidentId: string, input: UpdateIncidentInput): Promise<IncidentDetail>;
 
   /** UC-1. Any active user. The declarer becomes the IC. Returns the new `IncidentDetail` (`201`). */
   declare(actor: Actor, input: DeclareIncidentInput): Promise<IncidentDetail>;
@@ -360,6 +367,42 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
           occurredAt: now.toISOString(),
           number: incident.number,
           fields: ['services'],
+          severity: incident.severity,
+          status: incident.status,
+        });
+      });
+      return detailById(incidentId, actor.id);
+    },
+
+    async updateDetails(actor, incidentId, input) {
+      await transactions.run(async (tx, events) => {
+        const incident = await lockAndAuthorize(tx, actor, incidentId, ['COMMANDER', 'RESPONDER']);
+        const row = await repo.findById(tx, incidentId);
+        if (!row) throw notFound('Incident not found');
+        const changes = diffDetails({ title: row.title, summary: row.summary }, input);
+        const fields = Object.keys(changes) as ('title' | 'summary')[];
+        if (fields.length === 0) return; // IN-R13: no write, no entry, no event
+
+        const now = clock();
+        await repo.update(tx, incidentId, {
+          ...(changes.title ? { title: changes.title.to } : {}),
+          ...(changes.summary ? { summary: changes.summary.to } : {}),
+          updatedAt: now,
+        });
+        await timelineService.record(tx, {
+          incidentId,
+          type: 'INCIDENT_DETAILS_CHANGED',
+          actorId: actor.id,
+          occurredAt: now,
+          details: { changes },
+        });
+        // Field names only: no title or summary text in events (spec section 8.2).
+        events.queue('incident.details-updated', {
+          incidentId,
+          actorId: actor.id,
+          occurredAt: now.toISOString(),
+          number: incident.number,
+          fields,
           severity: incident.severity,
           status: incident.status,
         });
