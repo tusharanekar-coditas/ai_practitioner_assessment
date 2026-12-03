@@ -119,7 +119,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 
 ## Phase 3 — Actions Frontend (plan §5)
 
-### [ ] T-3.1 Actions API, hooks and helpers
+### [x] T-3.1 Actions API, hooks and helpers
 - **Depends on:** T-2.8
 - **Files:** `apps/web/src/features/actions/{api.ts,hooks/useIncidentActions.ts,hooks/useMyActions.ts,hooks/useActionMutations.ts,localToday.ts,errorMessages.ts}`
 - **Do:** calls via `lib/api.ts`; query keys per contract C6; three mutations with invalidation per plan §5.3 (incl. postmortem key, A18); `localToday`; error code → message map.

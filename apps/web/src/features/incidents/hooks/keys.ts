@@ -12,6 +12,10 @@ export const incidentKeys = {
     ['incidents', 'detail', id, 'timeline', { order }] as const,
   /** people: `['incidents','detail',id,'participants']` (contract C6). */
   participants: (id: string) => ['incidents', 'detail', id, 'participants'] as const,
+  /** actions: `['incidents','detail',id,'actions']` (contract C6). */
+  actions: (id: string) => ['incidents', 'detail', id, 'actions'] as const,
+  /** timeline-postmortem: `['incidents','detail',id,'postmortem']` (contract C6). */
+  postmortem: (id: string) => ['incidents', 'detail', id, 'postmortem'] as const,
   timelineAll: (id: string) => ['incidents', 'detail', id, 'timeline'] as const,
   dashboard: () => ['dashboard'] as const,
 };

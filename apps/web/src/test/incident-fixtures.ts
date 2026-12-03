@@ -1,4 +1,5 @@
 import type {
+  ActionItemView,
   ParticipantView,
   IncidentDetail,
   IncidentSummary,
@@ -114,6 +115,35 @@ export function makeParticipant(overrides: Partial<ParticipantView> = {}): Parti
     joinedAt: '2026-12-03T10:00:00.000Z',
     roleSince: '2026-12-03T10:00:00.000Z',
     addedBy: { id: IC_USER.id, name: IC_USER.name },
+    ...overrides,
+  };
+}
+
+/** An `ActionItemView`. Each call without an `id` makes a new action. */
+let actionCounter = 0;
+export function makeAction(overrides: Partial<ActionItemView> = {}): ActionItemView {
+  actionCounter += 1;
+  const n = String(actionCounter).padStart(12, '0');
+  return {
+    id: `ffffffff-0000-4000-8000-${n}`,
+    postmortemId: null,
+    type: 'MITIGATION',
+    title: `Action ${actionCounter}`,
+    description: null,
+    status: 'OPEN',
+    dueDate: null,
+    endedAt: null,
+    createdAt: '2026-12-03T10:00:00.000Z',
+    updatedAt: '2026-12-03T10:00:00.000Z',
+    owner: { id: 'bbbbbbbb-0000-4000-8000-0000000000aa', name: 'Olga Owner', isActive: true },
+    createdBy: { id: IC_USER.id, name: IC_USER.name },
+    incident: {
+      id: 'aaaaaaaa-0000-4000-8000-000000000001',
+      number: 'INC-0001',
+      title: 'Checkout is failing',
+      status: 'MONITORING',
+    },
+    permissions: { canChangeStatus: false, canEdit: false },
     ...overrides,
   };
 }
