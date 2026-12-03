@@ -116,6 +116,8 @@ Continues the clarification log in `REQUIREMENTS.md` (Q1–Q8).
 
 Backend module folders match the AI-DLC modules: `auth`, `incidents`, `people`, `communications`, `actions`, `timeline-postmortem`. `realtime` lives in `src/realtime/` on the backend and `lib/` on the frontend.
 
+A module with more than one resource may split files by resource prefix, e.g. `auth.service.ts` and `users.service.ts` in `modules/auth`.
+
 ## 5. Core Entities (overview)
 
 The detailed fields belong in each module's `spec.md`. This table fixes **which module owns each entity**, so modules don't overlap.
@@ -245,6 +247,8 @@ Other modules write timeline entries only through the `timeline-postmortem` serv
 | `PORT` | API port |
 | `WEB_ORIGIN` | Allowed CORS / Socket.IO origin |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | First Admin account (AUTH-5) |
+| `SEED_DEMO_PASSWORD` | Password of seeded demo Members |
+| `NODE_ENV` | `development`, `test` or `production` (e.g. turns on `Secure` cookies) |
 
 ## 9. Module Build Order
 
@@ -258,7 +262,7 @@ Same order as `REQUIREMENTS.md` §12. Each module goes `spec.md` → `plan.md` �
 6. `timeline-postmortem`
 7. `realtime`
 
-Note: `timeline-postmortem` is built 6th, but the earlier modules record timeline events. So the `TimelineEntry` model and the `timelineService.record(...)` interface are created in the `incidents` module, and `timeline-postmortem` adds manual notes, filtering and postmortems on top of them. Likewise, the domain event bus is set up in `incidents` so that `realtime` only needs to subscribe to it.
+Note: `timeline-postmortem` is built 6th, but the earlier modules record timeline events. So the `TimelineEntry` model and the `timelineService.record(...)` interface are created in the `incidents` module, and `timeline-postmortem` adds manual notes, filtering and postmortems on top of them. Likewise, the domain event bus is set up in Phase 0 (Foundation) of the `auth` module, since `auth` emits `user.deactivated`. Later modules add their own events and `realtime` only needs to subscribe.
 
 ## 10. Next Steps
 

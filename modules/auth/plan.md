@@ -1,6 +1,6 @@
 # modules/auth/plan.md — Identity and Access: Architecture and Approach
 
-Status: **DRAFT — awaiting human approval**
+Status: **APPROVED** (2026-12-03, product owner)
 Phase: AI-DLC Phase 2 (Construction), step 2 of 4
 Generated from: [`spec.md`](./spec.md) (approved). Follows [`CONTEXT.md`](../../CONTEXT.md) (approved).
 
@@ -306,9 +306,9 @@ A `clock` dependency (`() => Date`) is passed into the services, so throttle and
 | Origin check allows missing `Origin` | Supertest and curl keep working | Non-browser clients aren't CSRF vectors, so no real loss |
 | Serializable transactions for Admin changes | Last-Admin rule holds under races | Rare retry on conflict |
 
-## 8. Changes Needed in Approved Files (need your sign-off)
+## 8. Changes Made to Approved Files
 
-I have **not** edited these.
+Approved by the product owner on 2026-12-03 and applied to `CONTEXT.md`.
 
 1. **`CONTEXT.md` §9 note.** It says the domain event bus is set up in the `incidents` module. `auth` already emits `user.deactivated` (spec §9.1), so the bus moves to **Phase 0 Foundation** of `auth`. `incidents` then only adds its own events.
 2. **`CONTEXT.md` §4 file naming.** It shows one `<module>.routes.ts` / `.service.ts` per module. Proposed addition: *"A module with more than one resource may split files by resource prefix, e.g. `auth.service.ts` and `users.service.ts` in `modules/auth`."*
