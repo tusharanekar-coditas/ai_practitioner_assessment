@@ -204,7 +204,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** port tests pass for both sections.
 - **Commit:** `feat(incidents): add status view port [T-3.12]`
 
-### [ ] T-3.13 Seed data
+### [x] T-3.13 Seed data
 - **Depends on:** T-3.9, T-3.10, auth T-1.12
 - **Files:** `apps/api/prisma/seed.ts`, `apps/api/prisma/seed/incidents.ts`
 - **Do:** plan §5.6: 6 services (1 archived), 6 incidents across all statuses, built through the service functions with a stepped clock, skip existing by title.

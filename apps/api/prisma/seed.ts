@@ -1,6 +1,7 @@
 // Seed script (AUTH-5, AU-R18, UC-11). Run with `npm run db:seed`.
-// Creates the first Admin from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD and two demo Members. Safe to re-run:
-// existing users are never changed. Later modules extend this file with their own sample data.
+// Creates the first Admin from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD and two demo Members, then the sample service
+// catalog and incidents (prisma/seed/incidents.ts). Safe to re-run: existing users, services and incidents are never
+// changed or duplicated. Later modules extend this file with their own sample data.
 import { emailSchema, passwordSchema } from '@im/shared';
 import { PrismaClient } from '@prisma/client';
 import { config as loadDotenv } from 'dotenv';
@@ -8,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { hashPassword } from '../src/modules/auth/password';
+import { seedIncidents } from './seed/incidents';
 
 const seedEnvSchema = z.object({
   SEED_ADMIN_EMAIL: emailSchema,
@@ -41,7 +43,7 @@ export const DEMO_MEMBERS = [
   { email: 'bob@example.test', name: 'Bob Demo' },
 ] as const;
 
-/** Creates the first Admin and the demo Members if they don't exist yet. Existing rows are left alone. */
+/** Creates the first Admin, the demo Members, the sample catalog and incidents if they don't exist yet. Existing rows are left alone. */
 export async function seed(
   prisma: PrismaClient,
   env: Record<string, string | undefined> = process.env,
@@ -75,6 +77,8 @@ export async function seed(
       },
     });
   }
+
+  await seedIncidents(prisma, { adminEmail: config.SEED_ADMIN_EMAIL });
 }
 
 async function main(): Promise<void> {
