@@ -94,6 +94,11 @@ export const usersRepository = {
     return db.user.count({ where: { appRole: 'ADMIN', isActive: true } });
   },
 
+  /** `id`/`name`/`email` of the given users, active or not. Unknown IDs are simply absent. */
+  findSummariesByIds(db: Db, ids: string[]): Promise<UserSummary[]> {
+    return db.user.findMany({ where: { id: { in: ids } }, select: summarySelect });
+  },
+
   /** Member view: active users only, `id`/`name`/`email` only, ordered by name (A9). */
   async searchSummaries(db: Db, search: MemberSearch): Promise<{ items: UserSummary[]; total: number }> {
     const where: Prisma.UserWhereInput = { isActive: true, ...searchWhere(search.q) };

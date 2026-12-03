@@ -72,7 +72,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 
 ## Phase 2 — Early Parts of Other Modules (plan §4)
 
-### [ ] T-2.1 User summaries by IDs (auth addition)
+### [x] T-2.1 User summaries by IDs (auth addition)
 - **Depends on:** auth T-1.11
 - **Files:** `apps/api/src/modules/auth/users.service.ts`, `apps/api/src/modules/auth/users.repository.ts`
 - **Do:** `userService.getSummariesByIds(ids)` → `Map<id, UserSummary>`, active and inactive users, one query, empty input → empty map (plan P6, §11 item 1).

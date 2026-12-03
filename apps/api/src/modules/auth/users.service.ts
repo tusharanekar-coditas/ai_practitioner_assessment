@@ -69,6 +69,11 @@ export interface UserService {
   lockActiveUser(tx: Tx, id: string): Promise<void>;
   /** Directory lookup for pickers: active users whose name or email contains `q`, as `UserSummary`. */
   searchActive(q: string, opts?: { page?: number; pageSize?: number }): Promise<Paginated<UserSummary>>;
+  /**
+   * Names for history views (`declaredBy`, `commander`, timeline actors): `UserSummary` by ID, **including
+   * deactivated users**. Unknown IDs are absent from the map. One query; empty input makes no query. Not exposed over HTTP.
+   */
+  getSummariesByIds(ids: readonly string[], opts?: { tx?: Tx }): Promise<Map<string, UserSummary>>;
 }
 
 /** Throws the error behind a failed rule check (all are `409`). */
@@ -235,6 +240,13 @@ export function createUserService(deps: UserServiceDeps): UserService {
         pageSize,
       });
       return { items, total, page, pageSize };
+    },
+
+    async getSummariesByIds(ids, opts = {}) {
+      const unique = [...new Set(ids)];
+      if (unique.length === 0) return new Map();
+      const rows = await repo.findSummariesByIds(opts.tx ?? prisma, unique);
+      return new Map(rows.map((u) => [u.id, toUserSummary(u)]));
     },
 
     async resetPassword(actor, id, temporaryPassword) {
