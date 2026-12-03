@@ -85,7 +85,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** spec §4
 - **Done when:** `npm run db:migrate` applies cleanly to an empty DB; Prisma client generates.
 
-### [ ] T-1.2 Shared auth schemas and types
+### [x] T-1.2 Shared auth schemas and types
 - **Depends on:** T-0.2
 - **Files:** `packages/shared/src/auth/{enums.ts,schemas.ts,types.ts}`
 - **Do:** `AppRole`; `emailSchema` (trim, lower-case, ≤ 254), `nameSchema` (trim, 1–100), `passwordSchema` (8–128); `loginSchema`, `changePasswordSchema`, `createUserSchema`, `updateUserSchema`, `resetPasswordSchema`, `userListQuerySchema`; `UserSummary`, `UserDetail`; auth error codes from spec §7.1.
