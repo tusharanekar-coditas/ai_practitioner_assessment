@@ -111,4 +111,10 @@ describe('GET /incidents/:incidentId/participants (UC-8)', () => {
     expect(bad.status).toBe(400);
     expect(bad.body.error.code).toBe('VALIDATION_ERROR');
   });
+
+  it('TC-1.5-08 an unknown people route is still the JSON 404', async () => {
+    const agent = await loginAs(app, w.outsider);
+    const res = await agent.get(`${API}/incidents/${w.inc.id}/participants/me/extra`);
+    expect(res.status).toBe(404);
+  });
 });

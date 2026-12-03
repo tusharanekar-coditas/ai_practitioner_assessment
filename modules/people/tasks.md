@@ -122,7 +122,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-2, PPL-5, UC-3, UC-4, PE-R7, PE-R8, PE-R12, PE-R15
 - **Done when:** TC-1.8 cases pass.
 
-### [ ] T-1.9 Hand off IC and Admin reassign
+### [x] T-1.9 Hand off IC and Admin reassign
 - **Depends on:** T-1.8
 - **Files:** `apps/api/src/modules/people/{people.routes.ts,people.controller.ts,people.service.ts,people.repository.ts}`
 - **Do:** `POST /incidents/:incidentId/commander`; IC and Admin paths; `lockActiveUser` on the target; three-step write order (P4); `PARTICIPANT_ADDED` + `COMMANDER_CHANGED` entries; one `participant.commander-changed` event; `HandoffResult` response.

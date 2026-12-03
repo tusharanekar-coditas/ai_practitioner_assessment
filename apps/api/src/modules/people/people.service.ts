@@ -25,6 +25,7 @@ import type { IncidentCore, IncidentService } from '../incidents';
 import type { TimelineService } from '../timeline-postmortem';
 import type { ParticipantState, TargetUser } from './people.domain';
 import {
+  authorizeHandoff,
   authorizeManage,
   authorizeRoleChange,
   checkAdd,
@@ -34,6 +35,7 @@ import {
   checkRoleChange,
   diffRole,
   findParticipant,
+  planHandoff,
 } from './people.domain';
 import { unwrap } from './people.errors';
 import { queueParticipantEvent } from './people.events';
@@ -228,8 +230,6 @@ export interface PeopleService {
   handoff(actor: Actor, incidentId: string, input: HandoffCommanderInput): Promise<HandoffResult>;
 }
 
-const notImplemented = () => new AppError(501, 'NOT_IMPLEMENTED', 'Not implemented yet');
-
 export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
   const { prisma, logger, incidentService, timelineService, userService } = deps;
   const runWrite = createParticipantWriteRunner(deps);
@@ -389,8 +389,73 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       });
       logWrite('removed', actor, incidentId, userId);
     },
-    handoff: async () => {
-      throw notImplemented();
+    async handoff(actor, incidentId, input) {
+      const { userId, formerCommanderRole } = input;
+      const result = await runWrite(incidentId, actor, async (ctx) => {
+        const target = await loadTarget(ctx.tx, userId); // unknown user is 404 first (P9)
+        const { path } = unwrap(authorizeHandoff(ctx.ps, actor));
+        await incidentService.assertWritable(ctx.tx, incidentId);
+        const plan = unwrap(planHandoff(ctx.ps, path, target, formerCommanderRole));
+
+        // PE-R18: a write on the target's user row, so a concurrent deactivation conflicts with this change.
+        await userService.lockActiveUser(ctx.tx, target.id);
+        const oldNames = await userService.getSummariesByIds([plan.fromUserId], { tx: ctx.tx });
+        const fromName = oldNames.get(plan.fromUserId)?.name;
+        if (fromName === undefined) throw new Error(`Commander ${plan.fromUserId} has no user row`);
+
+        // P4: demote the old IC, promote the target, then give the old IC the role they asked for. The
+        // one-COMMANDER and one-COMMS_LEAD indexes never see two holders.
+        await repo.setRole(ctx.tx, incidentId, plan.fromUserId, 'RESPONDER', ctx.now);
+        if (plan.addTarget) {
+          await repo.create(ctx.tx, {
+            incidentId,
+            userId: target.id,
+            role: 'COMMANDER',
+            addedById: actor.id,
+            now: ctx.now,
+          });
+        } else {
+          await repo.setRole(ctx.tx, incidentId, target.id, 'COMMANDER', ctx.now);
+        }
+        if (plan.formerRole !== 'RESPONDER') {
+          await repo.setRole(ctx.tx, incidentId, plan.fromUserId, plan.formerRole, ctx.now);
+        }
+
+        const to = userRef(target);
+        if (plan.addTarget) {
+          await timelineService.record(ctx.tx, {
+            incidentId,
+            type: 'PARTICIPANT_ADDED',
+            actorId: actor.id,
+            occurredAt: ctx.now,
+            details: { user: to, role: 'COMMANDER' },
+          });
+        }
+        await timelineService.record(ctx.tx, {
+          incidentId,
+          type: 'COMMANDER_CHANGED',
+          actorId: actor.id,
+          occurredAt: ctx.now,
+          details: {
+            from: userRef({ id: plan.fromUserId, name: fromName }),
+            to,
+            formerCommanderRole: plan.formerRole,
+          },
+        });
+        // A hand-off or reassign emits only this event, never role-changed or added (spec section 9.1).
+        queueParticipantEvent(eventContext(ctx), 'participant.commander-changed', {
+          fromUserId: plan.fromUserId,
+          toUserId: target.id,
+          formerCommanderRole: plan.formerRole,
+        });
+        return {
+          fromUserId: plan.fromUserId,
+          commander: await viewOf(ctx, target.id),
+          formerCommander: await viewOf(ctx, plan.fromUserId),
+        };
+      });
+      logWrite('commander-changed', actor, incidentId, userId);
+      return { commander: result.commander, formerCommander: result.formerCommander };
     },
   };
 }
