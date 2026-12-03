@@ -211,7 +211,7 @@ Base path `/api/v1`. Errors follow `CONTEXT.md` §6.4.
 
 | Interface | From | Notes |
 |-----------|------|-------|
-| `CommanderCheck.listOpenIncidentsCommandedBy(userId)` | `incidents` / `people` | Needed for AU-R15. Until those modules exist, `auth` ships a default that returns an empty list. The real version is plugged in when `people` is built |
+| `CommanderCheck.listOpenIncidentsCommandedBy(userId)` | `incidents` / `people` | Needed for AU-R15. Until those modules exist, `auth` ships a default that returns an empty list. The real version (`participantService.listOpenIncidentsCommandedBy`) is plugged in when `incidents` is built, together with the early `Participant` model (changed 2026-12-03, incidents spec §13 item 3) |
 
 ## 10. Security Notes
 

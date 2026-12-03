@@ -106,7 +106,7 @@ IDs use the module prefix. **Must** = v1 scope. **Should** = v1 if time allows.
 | INC-3 | Incident gets a readable ID (e.g. `INC-0042`) and records created/resolved/closed timestamps | Must |
 | INC-4 | IC changes severity at any time; change is recorded on the timeline | Must |
 | INC-5 | IC moves status forward through Investigating → Identified → Monitoring → Resolved → Closed. Moving back one step from Monitoring/Resolved is allowed (regression). Closed is final | Must |
-| INC-6 | Affected services and symptoms can be edited by IC or Responders while not Closed | Must |
+| INC-6 | Title, summary/symptoms and affected services can be edited by IC or Responders while not Closed (title added 2026-12-03, incidents spec OQ-3) | Must |
 | INC-7 | Incident list page: filter by status, severity, service; sort by created date; active incidents shown first | Must |
 | INC-8 | Incident detail page shows: header (ID, title, severity, status, IC, duration), affected services, people, timeline, actions, updates | Must |
 | INC-9 | Admin manages a service catalog (name, description, owning team); incidents reference catalog services | Must |
@@ -150,7 +150,7 @@ IDs use the module prefix. **Must** = v1 scope. **Should** = v1 if time allows.
 
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| TL-1 | Timeline auto-records: declare, severity change, status change, role change, join/leave, service change, action created/updated, stakeholder update | Must |
+| TL-1 | Timeline auto-records: declare, severity change, status change, title/summary edit, role change, join/leave, service change, action created/updated, stakeholder update | Must |
 | TL-2 | Participants add manual timeline notes (free text, with optional "happened at" time for back-filling) | Must |
 | TL-3 | Timeline is append-only: entries cannot be deleted; notes can be edited only by their author, edit is marked | Must |
 | TL-4 | Timeline entries show time, author, type; filterable by type | Must |

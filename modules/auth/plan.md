@@ -239,7 +239,7 @@ export const noIncidentsCommanderCheck: CommanderCheck = {
 };
 ```
 
-`createApp` receives it as a dependency. The `people` module later passes in the real version. Tests use a stub to cover `USER_IS_COMMANDER` now.
+`createApp` receives it as a dependency. The `incidents` build passes in the real version (`participantService.listOpenIncidentsCommandedBy`, from the early `people` code; changed 2026-12-03, incidents spec §13 item 3). Tests use a stub to cover `USER_IS_COMMANDER` now.
 
 ### 4.8 Shared package additions
 

@@ -1,6 +1,6 @@
 # modules/incidents/spec.md — Understand What's Broken
 
-Status: **DRAFT** (awaiting product owner review)
+Status: **APPROVED** (2026-12-03, product owner: every Open Question answered with its proposed default; §13 changes applied)
 Phase: AI-DLC Phase 2 (Construction), step 1 of 4
 Refers to: [`CONTEXT.md`](../../CONTEXT.md) (approved), [`REQUIREMENTS.md`](../../REQUIREMENTS.md) §6.2, §7, §8 (approved), [`modules/auth/spec.md`](../auth/spec.md) (approved)
 
@@ -53,9 +53,11 @@ No product owner input yet. These decisions follow from the approved files. Poin
 | I9 | Optional note on severity / status change? | Yes, optional `note` (≤ 1000 chars), stored in the timeline entry `details`. Helps the postmortem. Needs `note?` in the timeline-postmortem `details` schemas (§13 item 4) | TL-1, PM-2 |
 | I10 | Where does the early timeline and people code live? | `apps/api/src/modules/timeline-postmortem/` and `apps/api/src/modules/people/` from the start, so ownership does not move later | `CONTEXT.md` §5, §9; contract C3 |
 
-## 4. Open Questions (need product owner answer)
+## 4. Open Questions (answered 2026-12-03)
 
-| # | Question | Options | Proposed default |
+The product owner accepted the proposed default for every question: **OQ-1 to OQ-8 = (a)**. The rest of this spec already reads as if those answers hold.
+
+| # | Question | Options | Decision |
 |---|----------|---------|------------------|
 | OQ-1 | `Participant` is owned by `people`, built after `incidents`. How does declare make the declarer IC (INC-2)? | (a) Build split: during the incidents build, the minimal `Participant` model, the `participantService` read functions and `participantService.addInitialCommander(tx, incidentId, userId)` are created inside `modules/people/`; declare calls `addInitialCommander`; the real auth `CommanderCheck` is plugged in then; `people` later adds join/leave/roles/handoff, endpoints and UI. (b) Store `commanderId` on `Incident` and move it to `Participant` later. (c) Build `people` before `incidents` | **(a)**. Same pattern as the timeline (`CONTEXT.md` §9). One source of truth for roles from day one, no data migration later, and AU-R15 works from the incidents build |
 | OQ-2 | What counts as an **active** incident? Drives list ordering (INC-7), dashboard (INC-10) and the stakeholder view (COM-3) | (a) `INVESTIGATING`, `IDENTIFIED`, `MONITORING`. (b) Every status except `CLOSED` | **(a)**. Resolved incidents are no longer hurting customers. The dashboard shows `RESOLVED` (awaiting close) as a separate count |
@@ -112,7 +114,7 @@ Entry types this module records (contract C4). `details` shapes follow timeline-
 
 | Type | When | `details` |
 |------|------|-----------|
-| `INCIDENT_DECLARED` | UC-1 | `{ title, severity, status, summary, services: ServiceRef[] }`. Names the IC through `actorId` (people writes no separate join entry for the declarer) |
+| `INCIDENT_DECLARED` | UC-1 | `{ title, severity, status, summary, services: ServiceRef[], commander: UserRef }`. Names the IC (people writes no separate join entry for the declarer) |
 | `SEVERITY_CHANGED` | UC-2 | `{ from: Severity, to: Severity, note? }` |
 | `STATUS_CHANGED` | UC-3 | `{ from: IncidentStatus, to: IncidentStatus, isRegression: boolean, note? }` |
 | `SERVICES_CHANGED` | UC-4 | `{ added: ServiceRef[], removed: ServiceRef[] }` |
@@ -379,11 +381,11 @@ record(
 - `GET /incidents/:ref` validates `ref` as UUID or `INC-\d+` before any query.
 - Log each status and severity change as `{ event: 'incident.<change>', actorId, incidentId }` at `info`. Never log summaries.
 
-## 13. Changes Needed in Approved Files (need sign-off)
+## 13. Changes to Approved Files
 
-Not applied. Each needs product owner approval.
+Approved by the product owner on 2026-12-03 and applied.
 
-1. **`CONTEXT.md`** (check order, active/open terms, service owners, `Participant` and timeline build splits in §9, `TimelineEntryType` enum, domain-event naming and catalog, query keys): Covered by the central CONTEXT.md update (contract C1–C6).
+1. **`CONTEXT.md`** (check order, active/open terms, service owners, `Participant` and timeline build splits in §9, `TimelineEntryType` enum, domain-event naming and catalog, query keys): Covered by the central CONTEXT.md update (contract C1–C6), applied as `CONTEXT.md` §10.
 2. **`REQUIREMENTS.md` §6.2 INC-6 and §6.6 TL-1** (if OQ-3 = a): INC-6 → *"Title, summary/symptoms and affected services can be edited by IC or Responders while not Closed"*. TL-1 → add *"title/summary edit"* to the auto-recorded list.
 3. **`modules/auth/spec.md` §9.2 and `plan.md` §4.7**: plug the real `CommanderCheck` (`participantService.listOpenIncidentsCommandedBy`) in when `incidents` is built, not when `people` is built. Otherwise an IC can be deactivated between the two builds, breaking AU-R15.
 4. **Not an approved file, cross-spec note:** `timeline-postmortem` spec §4.1 should add optional `note` (≤ 1000 chars) to the `SEVERITY_CHANGED` and `STATUS_CHANGED` `details` schemas (I9). If refused, drop `note` from UC-2 / UC-3 and the API.
@@ -419,4 +421,6 @@ Not applied. Each needs product owner approval.
 
 ## 16. Next Step
 
-**Gate:** product owner answers §4 Open Questions and approves this `spec.md` and the §13 changes. Then `modules/incidents/plan.md`.
+Approved. Next: `modules/incidents/plan.md`.
+
+Note added at approval: `INCIDENT_DECLARED.details` now includes `commander: UserRef`, to match the timeline-postmortem spec §4.1, which owns the `details` schemas.

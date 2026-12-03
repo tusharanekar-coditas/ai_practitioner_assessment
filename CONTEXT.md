@@ -264,9 +264,56 @@ Same order as `REQUIREMENTS.md` §12. Each module goes `spec.md` → `plan.md` �
 6. `timeline-postmortem`
 7. `realtime`
 
-Note: `timeline-postmortem` is built 6th, but the earlier modules record timeline events. So the `TimelineEntry` model and the `timelineService.record(...)` interface are created in the `incidents` module, and `timeline-postmortem` adds manual notes, filtering and postmortems on top of them. Likewise, the domain event bus is set up in Phase 0 (Foundation) of the `auth` module, since `auth` emits `user.deactivated`. Later modules add their own events and `realtime` only needs to subscribe.
+Note: `timeline-postmortem` is built 6th, but the earlier modules record timeline events. So the `TimelineEntry` model and the `timelineService.record(...)` interface are created during the `incidents` build (code inside `modules/timeline-postmortem/`), and `timeline-postmortem` adds manual notes, filtering and postmortems on top of them. The same holds for `people`: the minimal `Participant` model and `participantService` read functions are created during the `incidents` build inside `modules/people/` (see §10 C3). Likewise, the domain event bus is set up in Phase 0 (Foundation) of the `auth` module, since `auth` emits `user.deactivated`. Later modules add their own events and `realtime` only needs to subscribe.
 
-## 10. Next Steps
+## 10. Cross-Module Contract
+
+Added 2026-12-03 (approved with the `incidents` spec). Every module spec follows it. Details live in the owning module's spec.
+
+### C1. Check order on every endpoint
+
+`401 UNAUTHENTICATED` → `400 VALIDATION_ERROR` → `404 NOT_FOUND` → `403 FORBIDDEN` → `409` business rules. A `400` that needs the DB (e.g. `INVALID_SERVICE`) comes after `403`.
+
+### C2. Terms
+
+- **Active incident**: status `INVESTIGATING`, `IDENTIFIED` or `MONITORING`.
+- **Open incident**: any status except `CLOSED`.
+- Every logged-in user can view every incident (list, detail, timeline, actions, stakeholder updates).
+- App role `ADMIN` never grants an incident role implicitly.
+
+### C3. Service owners
+
+| Owner | Service object | Functions other modules use |
+|-------|----------------|-----------------------------|
+| incidents | `incidentService` | `getIncidentOrThrow(id, { tx? })`, `lockForUpdate(tx, id)`, `assertWritable(tx, id)` (lock + `409 INCIDENT_CLOSED`), `canView(userId, id)`, `listForStatusView(...)`. Owns `INCIDENT_CLOSED`, `INVALID_TRANSITION` (`details { from, to, allowed }`, reused by other state machines), `POSTMORTEM_REQUIRED`, `INVALID_SERVICE`, `SERVICE_NAME_TAKEN` |
+| people | `participantService` | `getRole`, `requireIncidentRole(incidentId, userId, roles[], { tx? })` (`403`, no status check, no Admin bypass), `getCommander`, `getCommanders`, `listOpenIncidentsCommandedBy` (real auth `CommanderCheck`), `addInitialCommander(tx, incidentId, userId)`. Early part built during `incidents` |
+| timeline-postmortem | `timelineService`, `postmortemGate` | `record(tx, { incidentId, type, actorId, details, occurredAt? })` (queues `timeline.entry-created` itself), `formatTimelineEntry`, `canClose(tx, { incidentId, severity })`. Early part built during `incidents` (gate is a stub until then) |
+| actions | `actionService` | `createFollowUp(tx, {...})`, `listByPostmortem`, `listByIncident` |
+| communications | `stakeholderUpdateService`, `statusViewService` | As in its spec |
+
+`tx` is always the first argument when a function takes one.
+
+### C4. `TimelineEntryType` (complete, in `packages/shared`)
+
+| Owner | Values |
+|-------|--------|
+| incidents | `INCIDENT_DECLARED`, `SEVERITY_CHANGED`, `STATUS_CHANGED`, `SERVICES_CHANGED`, `INCIDENT_DETAILS_CHANGED` |
+| people | `PARTICIPANT_JOINED`, `PARTICIPANT_ADDED`, `PARTICIPANT_ROLE_CHANGED`, `PARTICIPANT_LEFT`, `PARTICIPANT_REMOVED`, `COMMANDER_CHANGED` |
+| actions | `ACTION_CREATED`, `ACTION_UPDATED` |
+| communications | `STAKEHOLDER_UPDATE_POSTED` |
+| timeline-postmortem | `NOTE`, `POSTMORTEM_CREATED`, `POSTMORTEM_STATUS_CHANGED` |
+
+People and services in `details` are `{ id, name }` snapshots. `details` schemas are defined in the timeline-postmortem spec §4.1.
+
+### C5. Domain events
+
+Names `<entity>.<kebab-past-tense-verb>`, emitted on the in-process bus after commit, once per change. Incident-scoped payloads carry `incidentId`, `actorId`, `occurredAt` and no free text. The full catalog and the socket mapping (§6.6 names) are in the `realtime` spec.
+
+### C6. TanStack Query keys
+
+`['auth','me']`, `['incidents','list',filters]`, `['incidents','detail',id]`, `['incidents','detail',id,'participants'|'actions'|'stakeholder-updates'|'timeline'|'postmortem']`, `['stakeholder-status',section]`, `['dashboard']`, `['actions','mine',filters]`, `['postmortems','list',filters]`, `['users',query]`, `['services',query]`. Feature hooks use these keys; `realtime` invalidates by them.
+
+## 11. Next Steps
 
 1. **Gate**: human review and approval of this `CONTEXT.md`.
 2. Start `modules/auth/spec.md`.
