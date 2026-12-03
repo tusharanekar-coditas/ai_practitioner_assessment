@@ -108,7 +108,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PM-3, UC-8, AC-R4, A11, A12, contract C3
 - **Done when:** TC-2.8 cases pass, including caller rollback.
 
-### [ ] T-2.9 Concurrency suite, seed and coverage gate
+### [x] T-2.9 Concurrency suite, seed and coverage gate
 - **Depends on:** T-2.6, T-2.8
 - **Files:** `apps/api/src/modules/actions/__tests__/actions.concurrency.api.test.ts`, `apps/api/prisma/seed.ts`
 - **Do:** race tests in plan §6 with the shared concurrency helper (people T-1.10); seed per plan §4.9 through `actionService`, idempotent.

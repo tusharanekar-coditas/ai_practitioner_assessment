@@ -1,6 +1,6 @@
 // Seed script (AUTH-5, AU-R18, UC-11). Run with `npm run db:seed`.
 // Creates the first Admin from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD and two demo Members, then the sample service
-// catalog and incidents (prisma/seed/incidents.ts). Safe to re-run: existing users, services and incidents are never
+// catalog, incidents (prisma/seed/incidents.ts), participants and actions (prisma/seed/actions.ts). Safe to re-run: existing users, services and incidents are never
 // changed or duplicated. Later modules extend this file with their own sample data.
 import { emailSchema, passwordSchema } from '@im/shared';
 import { PrismaClient } from '@prisma/client';
@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { hashPassword } from '../src/modules/auth/password';
+import { seedActions } from './seed/actions';
 import { seedIncidents } from './seed/incidents';
 import { seedPeople } from './seed/people';
 
@@ -85,6 +86,7 @@ export async function seed(
 
   await seedIncidents(prisma, { adminEmail: config.SEED_ADMIN_EMAIL });
   await seedPeople(prisma);
+  await seedActions(prisma);
 }
 
 async function main(): Promise<void> {
