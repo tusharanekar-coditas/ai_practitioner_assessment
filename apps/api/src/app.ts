@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import cors from 'cors';
-import type { Express, Router } from 'express';
+import type { Express, RequestHandler, Router } from 'express';
 import express from 'express';
 import type { Logger } from 'pino';
 import './common/express-types';
@@ -12,6 +12,16 @@ import { createErrorHandler, notFoundHandler } from './common/error-handler';
 import { EventBus } from './common/event-bus';
 import { createHttpLogger, createLogger } from './common/logger';
 import type { Config } from './config';
+import { createAuthController } from './modules/auth/auth.controller';
+import { createAuthRouter } from './modules/auth/auth.routes';
+import type { AuthService } from './modules/auth/auth.service';
+import { createAuthService } from './modules/auth/auth.service';
+import type { LoginThrottle } from './modules/auth/login-throttle';
+import { createLoginThrottle } from './modules/auth/login-throttle';
+import { createOriginCheck } from './modules/auth/middleware/origin-check';
+import { createRequireAuth } from './modules/auth/middleware/require-auth';
+import type { PasswordHasher } from './modules/auth/password';
+import { defaultPasswordHasher } from './modules/auth/password';
 import type { SessionService } from './modules/auth/session.service';
 import { createSessionService } from './modules/auth/session.service';
 import { PrismaSessionStore, createSessionMiddleware } from './modules/auth/session.store';
@@ -23,8 +33,10 @@ export interface AppDeps {
   clock?: Clock;
   logger?: Logger;
   eventBus?: EventBus;
+  /** Password hashing. Tests inject a spy to check `dummyVerify` is used. */
+  passwords?: PasswordHasher;
   /** Extension hook: mounts extra routes on the `/api/v1` router. Used by tests; modules add routers here. */
-  extraRoutes?: (api: Router) => void;
+  extraRoutes?: (api: Router, services: AppServices) => void;
 }
 
 /** The wired services. `server.ts` and tests use them next to the Express app. */
@@ -35,6 +47,10 @@ export interface AppServices {
   transactions: TransactionRunner;
   sessionStore: PrismaSessionStore;
   sessionService: SessionService;
+  throttle: LoginThrottle;
+  authService: AuthService;
+  /** Middleware for module routers: 401 without a session, AU-R6 gate, sets `req.user`. */
+  requireAuth: RequestHandler;
 }
 
 export const API_PREFIX = '/api/v1';
@@ -49,14 +65,28 @@ export function createServices(deps: AppDeps): AppServices {
   const transactions = createTransactionRunner(prisma, eventBus);
   const sessionStore = new PrismaSessionStore(prisma, clock);
   const sessionService = createSessionService(prisma, sessionStore);
-  return { clock, logger, eventBus, transactions, sessionStore, sessionService };
+  const passwords = deps.passwords ?? defaultPasswordHasher;
+  const throttle = createLoginThrottle({ prisma, clock, transactions });
+  const authService = createAuthService({ prisma, clock, throttle, passwords });
+  const requireAuth = createRequireAuth(prisma);
+  return {
+    clock,
+    logger,
+    eventBus,
+    transactions,
+    sessionStore,
+    sessionService,
+    throttle,
+    authService,
+    requireAuth,
+  };
 }
 
 /**
  * Builds the Express app from its dependencies. Does not listen (see `server.ts`).
  *
- * Middleware order: request log -> CORS -> JSON body -> session -> public routes -> module routers (each
- * attaches its own auth middleware) -> JSON 404 -> error handler.
+ * Middleware order: request log -> CORS -> JSON body -> session -> origin check -> public routes -> module
+ * routers (each attaches `requireAuth` itself, so unknown routes still get a JSON 404) -> JSON 404 -> error handler.
  */
 export function createApp(deps: AppDeps, services: AppServices = createServices(deps)): Express {
   const { prisma, config } = deps;
@@ -71,6 +101,7 @@ export function createApp(deps: AppDeps, services: AppServices = createServices(
   app.use(cors({ origin: config.webOrigin, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   app.use(createSessionMiddleware(config, services.sessionStore));
+  app.use(createOriginCheck(config.webOrigin));
 
   const api = express.Router();
 
@@ -83,7 +114,12 @@ export function createApp(deps: AppDeps, services: AppServices = createServices(
     }
   });
 
-  deps.extraRoutes?.(api);
+  api.use(
+    '/auth',
+    createAuthRouter(createAuthController(services.authService, config), services.requireAuth),
+  );
+
+  deps.extraRoutes?.(api, services);
 
   app.use(API_PREFIX, api);
   app.use(notFoundHandler);

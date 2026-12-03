@@ -127,7 +127,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** AU-R4
 - **Done when:** integration tests with fake clock pass (lock on 5th failure, refusal while locked, unlock after 15 min, window reset after 15 min, success clears).
 
-### [ ] T-1.8 Login, logout, me, requireAuth, origin check
+### [x] T-1.8 Login, logout, me, requireAuth, origin check
 - **Depends on:** T-1.4, T-1.5, T-1.6, T-1.7
 - **Files:** `apps/api/src/modules/auth/{auth.routes.ts,auth.controller.ts,auth.service.ts}`, `apps/api/src/modules/auth/middleware/{require-auth.ts,origin-check.ts}`, `apps/api/src/app.ts`, `apps/api/test/helpers/auth.ts`
 - **Do:** `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` per plan §4.6; `requireAuth` (load user each request, inactive → destroy + 401, AU-R6 gate); origin check; middleware order per plan §4.5; test helper `loginAs(user)`.

@@ -2,11 +2,13 @@ import type { PrismaClient } from '@prisma/client';
 import type { Router } from 'express';
 import type { Logger } from 'pino';
 import { Writable } from 'node:stream';
+import type { AppServices } from '../../src/app';
 import { createApp, createServices } from '../../src/app';
 import type { Clock } from '../../src/common/clock';
 import { EventBus } from '../../src/common/event-bus';
 import { createLogger } from '../../src/common/logger';
 import type { Config } from '../../src/config';
+import type { PasswordHasher } from '../../src/modules/auth/password';
 import { loadConfig } from '../../src/config';
 import { testPrisma } from './db';
 import { testDatabaseUrl } from './env';
@@ -57,7 +59,8 @@ export interface TestAppOptions {
   config?: Partial<Config>;
   clock?: FakeClock;
   eventBus?: EventBus;
-  extraRoutes?: (api: Router) => void;
+  passwords?: PasswordHasher;
+  extraRoutes?: (api: Router, services: AppServices) => void;
 }
 
 export function testConfig(overrides: Partial<Config> = {}): Config {
@@ -78,7 +81,15 @@ export function createTestApp(options: TestAppOptions = {}) {
   const clock = options.clock ?? createFakeClock();
   const eventBus = options.eventBus ?? new EventBus();
   const { logger, logs } = createCapturingLogger();
-  const deps = { prisma, config, clock, logger, eventBus, extraRoutes: options.extraRoutes };
+  const deps = {
+    prisma,
+    config,
+    clock,
+    logger,
+    eventBus,
+    passwords: options.passwords,
+    extraRoutes: options.extraRoutes,
+  };
   const services = createServices(deps);
   const app = createApp(deps, services);
   return { app, services, prisma, config, clock, eventBus, logger, logs };
