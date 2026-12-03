@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { Router } from 'express';
 import type { Logger } from 'pino';
 import { Writable } from 'node:stream';
-import { createApp } from '../../src/app';
+import { createApp, createServices } from '../../src/app';
 import type { Clock } from '../../src/common/clock';
 import { EventBus } from '../../src/common/event-bus';
 import { createLogger } from '../../src/common/logger';
@@ -78,8 +78,10 @@ export function createTestApp(options: TestAppOptions = {}) {
   const clock = options.clock ?? createFakeClock();
   const eventBus = options.eventBus ?? new EventBus();
   const { logger, logs } = createCapturingLogger();
-  const app = createApp({ prisma, config, clock, logger, eventBus, extraRoutes: options.extraRoutes });
-  return { app, prisma, config, clock, eventBus, logger, logs };
+  const deps = { prisma, config, clock, logger, eventBus, extraRoutes: options.extraRoutes };
+  const services = createServices(deps);
+  const app = createApp(deps, services);
+  return { app, services, prisma, config, clock, eventBus, logger, logs };
 }
 
 export type TestApp = ReturnType<typeof createTestApp>;

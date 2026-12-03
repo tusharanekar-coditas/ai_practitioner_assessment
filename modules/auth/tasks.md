@@ -106,7 +106,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** AU-R2
 - **Done when:** hash never equals input; verify true/false correct; `dummyVerify` always resolves `false`.
 
-### [ ] T-1.5 Session store and session middleware
+### [x] T-1.5 Session store and session middleware
 - **Depends on:** T-1.1
 - **Files:** `apps/api/src/modules/auth/{session.store.ts,session.service.ts}`, `apps/api/src/app.ts`
 - **Do:** `PrismaSessionStore` (`get`, `set`, `destroy`, `touch`; `userId` column; ignores expired); `destroyAllForUser`, `destroyOthers`; wire `express-session` with plan §4.4 options; hourly expired-row cleanup in `server.ts`.
