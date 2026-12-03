@@ -7,6 +7,8 @@ Web app to declare, run and close production incidents. Built module by module w
 Monorepo (npm workspaces): `apps/api` (Express + Prisma), `apps/web` (React + Vite), `packages/shared`
 (Zod schemas, enums, types), `e2e` (Playwright).
 
+Modules built so far: `auth` (login, sessions, user management). See [`modules/auth/`](./modules/auth).
+
 ## Run locally
 
 Needs Docker with Compose.
@@ -18,15 +20,47 @@ docker compose up
 
 First start installs dependencies inside the containers, so allow a few minutes. When it is up:
 
-| What            | URL                                  |
-| --------------- | ------------------------------------ |
-| Web app         | http://localhost:5173                |
-| API health      | http://localhost:3000/api/v1/health  |
-| Postgres        | `localhost:5432` (user `incident`)   |
+| What       | URL                                 |
+| ---------- | ----------------------------------- |
+| Web app    | http://localhost:5173               |
+| API health | http://localhost:3000/api/v1/health |
+| Postgres   | `localhost:5432` (user `incident`)  |
 
 `docker compose up` starts Postgres, the API (applies migrations, then runs with reload) and the web dev server.
-Seeding is a separate command so restarts never re-seed: `npm run db:seed` (see "Seed data" once the `auth` module
-is built).
+Seeding is a separate command so restarts never re-seed. In a second terminal:
+
+```bash
+docker compose exec api npm run db:seed
+```
+
+(or `npm run db:seed` on the host, which uses `DATABASE_URL` from `.env` and the published Postgres port).
+
+## Seeded accounts
+
+`npm run db:seed` creates these accounts if they do not exist. Running it again changes nothing.
+
+| Account         | Email                                   | Password                                   | Role   |
+| --------------- | --------------------------------------- | ------------------------------------------ | ------ |
+| First Admin     | `SEED_ADMIN_EMAIL` (`admin@example.test`) | `SEED_ADMIN_PASSWORD` (`change-me-admin`) | Admin  |
+| Demo Member     | `alice@example.test`                    | `SEED_DEMO_PASSWORD` (`change-me-demo`)   | Member |
+| Demo Member     | `bob@example.test`                      | `SEED_DEMO_PASSWORD` (`change-me-demo`)   | Member |
+
+The values in parentheses are the defaults of `.env.example`. Change them in `.env` before seeding anything
+that is not a throwaway machine.
+
+## Users and passwords
+
+- **Create a user:** log in as an Admin, open **Users**, choose **New user**, set a temporary password and
+  share it with the person. They must change it the first time they log in.
+- **Reset a forgotten password:** Admin opens **Users**, chooses **Reset password** on the user's row and sets a
+  new temporary password. The user is logged out everywhere and must change it at next login. (There is no email
+  in v1.)
+- **Change your own password:** user menu (top right), **Change password**.
+- **Locked out after 5 wrong passwords:** the email is locked for 15 minutes. For local development you can
+  clear it with `DELETE FROM login_throttles;` in the `incident` database.
+- **The only Admin forgot the password** (local development): delete that user row
+  (`DELETE FROM users WHERE email = 'admin@example.test';`) and run `npm run db:seed` again. The seed
+  re-creates the Admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
 
 ## Without Docker
 
@@ -37,18 +71,30 @@ Needs Node.js 22 or newer and a local PostgreSQL 16 with databases `incident` an
 cp .env.example .env     # adjust DATABASE_URL if needed
 npm install
 npm run db:migrate
+npm run db:seed
 npm run dev              # API on :3000, web on :5173
 ```
 
 ## Scripts
 
-| Command             | Does                                                                 |
-| ------------------- | -------------------------------------------------------------------- |
-| `npm run dev`       | API and web in watch mode                                            |
-| `npm run build`     | Type-check and build every workspace                                 |
-| `npm run typecheck` | Type-check every workspace                                           |
-| `npm run lint`      | ESLint                                                               |
-| `npm test`          | Unit and integration tests (integration tests need Postgres running) |
-| `npm run test:e2e`  | Playwright against a running stack                                   |
-| `npm run db:migrate`| Apply Prisma migrations                                              |
-| `npm run db:seed`   | Seed data                                                            |
+| Command              | Does                                                                  |
+| -------------------- | --------------------------------------------------------------------- |
+| `npm run dev`        | API and web in watch mode                                             |
+| `npm run build`      | Type-check and build every workspace                                  |
+| `npm run typecheck`  | Type-check every workspace                                            |
+| `npm run lint`       | ESLint                                                                |
+| `npm test`           | All unit, component and integration tests (integration needs Postgres) |
+| `npm run test:e2e`   | Playwright against a running, seeded stack                            |
+| `npm run db:migrate` | Apply Prisma migrations                                               |
+| `npm run db:seed`    | Seed data                                                             |
+
+### Tests
+
+- `packages/shared` and `apps/web`: `npm test -w packages/shared`, `npm test -w apps/web`. No database needed.
+- `apps/api`: `npm run test:unit -w apps/api` needs no database. `npm test -w apps/api` also runs the
+  integration tests (Supertest, session store, repositories, seed) against the `incident_test` database, which is
+  reset at the start of each run (`TEST_DATABASE_URL` in `.env`, default
+  `postgresql://incident:incident@localhost:5432/incident_test`). Start Postgres first
+  (`docker compose up db`). `npm run test:coverage -w apps/api` enforces the 80% line gate on `src/modules/**`.
+- End-to-end: start the stack and seed it (see above), then `npm run test:e2e`. The Playwright browser is
+  installed once with `npx playwright install chromium`.

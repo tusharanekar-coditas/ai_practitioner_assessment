@@ -208,7 +208,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** AUTH-1, AUTH-3, AUTH-4, AUTH-6, AUTH-7
 - **Done when:** Playwright suite passes against `docker compose up` + seed.
 
-### [ ] T-2.7 Module wrap-up
+### [~] T-2.7 Module wrap-up
 - **Depends on:** T-2.6
 - **Files:** `README.md`, `modules/auth/tasks.md`
 - **Do:** full check: `npm run lint`, `npm test` (all workspaces, coverage gate), `npm run test:e2e`, clean `docker compose up` from scratch; update README (seeded accounts, how to reset a password); tick all tasks.
