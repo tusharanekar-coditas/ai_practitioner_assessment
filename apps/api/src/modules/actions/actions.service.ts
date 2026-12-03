@@ -1,15 +1,25 @@
-import type { ActionField, IncidentRole } from '@im/shared';
+import type {
+  ActionField,
+  ActionItemView,
+  ActionType,
+  CreateActionItemInput,
+  IncidentRole,
+} from '@im/shared';
+import { ActionErrorCode, ErrorCode } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
 import type { Clock } from '../../common/clock';
 import type { Tx, TransactionRunner } from '../../common/db';
-import { notFound } from '../../common/errors';
+import { AppError, badRequest, notFound } from '../../common/errors';
 import type { PendingEvents } from '../../common/event-bus';
 import type { UserService } from '../auth/users.service';
 import type { IncidentCore, IncidentService } from '../incidents';
 import type { ParticipantService } from '../people';
 import type { TimelineService } from '../timeline-postmortem';
-import type { ActionRecord } from './actions.repository';
+import { actionPermissions, normalizeDescription } from './actions.domain';
+import { queueActionEvent } from './actions.events';
+import { toActionItemView } from './actions.mapper';
+import type { ActionRecord, ActionViewRow } from './actions.repository';
 import { actionsRepository as repo } from './actions.repository';
 
 /** The logged-in user performing a write (`req.user`). */
@@ -149,9 +159,116 @@ export interface ActionServiceDeps {
 export interface ActionService {
   /** The write skeleton, for flows and tests. */
   readonly write: ActionWriteRunner;
+  /** UC-1. Participants with role COMMANDER, COMMS_LEAD or RESPONDER, incident not CLOSED. */
+  create(actor: Actor, incidentId: string, input: CreateActionItemInput): Promise<ActionItemView>;
 }
 
+/** Roles that may create actions (AC-R2). Observers are read-only. */
+const CREATOR_ROLES: readonly IncidentRole[] = ['COMMANDER', 'COMMS_LEAD', 'RESPONDER'];
+
 export function createActionService(deps: ActionServiceDeps): ActionService {
+  const { prisma, incidentService, userService, timelineService, participantService } = deps;
   const write = createActionWriteRunner(deps);
-  return { write };
+
+  /** AC-R3, A10: an unknown or deactivated owner is `400 INVALID_OWNER`. Returns the owner's name for the timeline. */
+  async function requireActiveOwner(tx: Tx, ownerId: string): Promise<{ id: string; name: string }> {
+    try {
+      const owner = await userService.getActiveUserOrThrow(ownerId, { tx });
+      return { id: owner.id, name: owner.name };
+    } catch (err) {
+      if (err instanceof AppError && (err.code === ErrorCode.NOT_FOUND || err.code === 'USER_INACTIVE')) {
+        throw badRequest('The owner must be an active user', { ownerId }, ActionErrorCode.INVALID_OWNER);
+      }
+      throw err;
+    }
+  }
+
+  const toView = (
+    row: ActionViewRow,
+    viewerId: string | null,
+    viewerRole: IncidentRole | null,
+  ): ActionItemView =>
+    toActionItemView(
+      row,
+      actionPermissions({
+        viewerId,
+        viewerRole,
+        ownerId: row.owner.id,
+        type: row.type,
+        incidentStatus: row.incident.status,
+      }),
+    );
+
+  /**
+   * The view of an action for one viewer: refs from the repository, permissions from the viewer's incident role
+   * (A11). Pass `tx` to read inside a transaction that has not committed yet.
+   */
+  async function viewOf(actionId: string, viewerId: string | null, tx?: Tx): Promise<ActionItemView> {
+    const row = await repo.getView(tx ?? prisma, actionId);
+    if (!row) throw notFound('Action item not found');
+    const role = viewerId
+      ? await participantService.getRole(row.incident.id, viewerId, tx ? { tx } : {})
+      : null;
+    return toView(row, viewerId, role);
+  }
+
+  /**
+   * UC-1 and UC-8 steps after the lock (plan A9): role (`403`), owner (`400`), Closed rule (`409`), insert,
+   * `ACTION_CREATED`, `action.created`. `postmortemId` is set only by `createFollowUp`.
+   */
+  async function createBody(
+    ctx: ActionWriteContext,
+    input: { title: string; description?: string | null; ownerId: string; dueDate?: string | null },
+    kind: { type: ActionType; postmortemId: string | null },
+  ): Promise<WriteOutcome> {
+    const { tx, actor, incident, now } = ctx;
+    await participantService.requireIncidentRole(incident.id, actor.id, CREATOR_ROLES, { tx });
+    const owner = await requireActiveOwner(tx, input.ownerId);
+    // The row is already locked by this transaction, so this does not wait; it only applies the 409 (A9).
+    await incidentService.assertWritable(tx, incident.id);
+
+    const title = input.title.trim();
+    const dueDate = input.dueDate ?? null;
+    const actionId = await repo.insert(tx, {
+      incidentId: incident.id,
+      postmortemId: kind.postmortemId,
+      type: kind.type,
+      title,
+      description: normalizeDescription(input.description),
+      ownerId: owner.id,
+      createdById: actor.id,
+      dueDate,
+    });
+    await timelineService.record(tx, {
+      incidentId: incident.id,
+      type: 'ACTION_CREATED',
+      actorId: actor.id,
+      occurredAt: now,
+      details: {
+        actionItemId: actionId,
+        title,
+        type: kind.type,
+        owner: { id: owner.id, name: owner.name },
+        dueDate,
+        postmortemId: kind.postmortemId,
+      },
+    });
+    queueActionEvent(
+      { events: ctx.events, incidentId: incident.id, actorId: actor.id, occurredAt: now },
+      'action.created',
+      { actionId, ownerId: owner.id, type: kind.type, status: 'OPEN' },
+    );
+    return { actionId, event: { name: 'action.created' } };
+  }
+
+  return {
+    write,
+
+    async create(actor, incidentId, input) {
+      const { actionId } = await write.run(actor, { incidentId }, (ctx) =>
+        createBody(ctx, input, { type: input.type, postmortemId: null }),
+      );
+      return viewOf(actionId, actor.id);
+    },
+  };
 }

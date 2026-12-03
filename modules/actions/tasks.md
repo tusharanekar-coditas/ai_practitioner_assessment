@@ -73,7 +73,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** AC-R10, AC-R12, AC-R19, AC-R20, A7, A12, A17
 - **Done when:** TC-2.3 cases pass (`401` on every route, `400` before any DB call, rollback drops entry and event).
 
-### [ ] T-2.4 Create action
+### [x] T-2.4 Create action
 - **Depends on:** T-2.3
 - **Files:** `apps/api/src/modules/actions/{actions.service.ts,actions.controller.ts,actions.routes.ts}`
 - **Do:** `POST /incidents/:incidentId/action-items` per plan §4.4 UC-1 (A9 order, A10 owner check); `ACTION_CREATED`; `action.created`; `201 ActionItemView`.

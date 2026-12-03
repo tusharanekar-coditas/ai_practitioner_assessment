@@ -1,3 +1,4 @@
+import type { CreateActionItemInput } from '@im/shared';
 import type { RequestHandler } from 'express';
 import type { ActionService } from './actions.service';
 
@@ -19,10 +20,14 @@ const notBuilt: RequestHandler = (_req, res) => {
  * Parses validated input, calls one `actionService` function, shapes the HTTP response (CONTEXT.md section 3.1).
  * The caller always comes from `req.user`, never from the body.
  */
-export function createActionsController(_service: ActionService): ActionsController {
+export function createActionsController(service: ActionService): ActionsController {
   return {
     listForIncident: notBuilt,
-    create: notBuilt,
+    async create(req, res) {
+      const { incidentId } = req.validated?.params as { incidentId: string };
+      const body = req.validated?.body as CreateActionItemInput;
+      res.status(201).json(await service.create(req.user!, incidentId, body));
+    },
     get: notBuilt,
     update: notBuilt,
     changeStatus: notBuilt,

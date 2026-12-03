@@ -1,5 +1,5 @@
 import type { ActionStatus, ActionType } from '@im/shared';
-import { toDbDate } from '@im/shared';
+import { parseTimelineDetails, toDbDate } from '@im/shared';
 import { testPrisma } from './db';
 import { addParticipant } from './incidents';
 import type { PeopleWorld } from './people';
@@ -84,4 +84,45 @@ export async function createActionsWorld(): Promise<ActionsWorld> {
     status: 'IN_PROGRESS',
   });
   return { ...world, mit, fu, closedMit };
+}
+
+/** The keys an action event may carry (spec section 9.1): ids, enums and the changed field names, never free text. */
+const EVENT_KEYS = ['incidentId', 'actorId', 'occurredAt', 'actionId', 'ownerId', 'type', 'status', 'fields'];
+
+/** Everything a write could change, for "no side effects" checks: action rows, timeline entry count, events seen. */
+export async function sideEffectSnapshot(capture: { events: unknown[] }) {
+  return {
+    actions: await testPrisma().actionItem.findMany({ orderBy: { id: 'asc' } }),
+    timeline: await testPrisma().timelineEntry.count(),
+    events: capture.events.length,
+  };
+}
+
+/**
+ * The "every successful write" checks of testcases.md: exactly one timeline entry of `type` on the incident since
+ * `before` (entries already there are skipped), written by `actorId`, with `details` that parse with the shared schema.
+ * Returns `details` for further checks.
+ */
+export async function expectOneEntry(
+  incidentId: string,
+  type: 'ACTION_CREATED' | 'ACTION_UPDATED',
+  actorId: string,
+  alreadyThere = 0,
+): Promise<Record<string, unknown>> {
+  const rows = await testPrisma().timelineEntry.findMany({
+    where: { incidentId, type },
+    orderBy: { seq: 'asc' },
+  });
+  const fresh = rows.slice(alreadyThere);
+  if (fresh.length !== 1) throw new Error(`Expected one ${type} entry, found ${fresh.length}`);
+  const entry = fresh[0]!;
+  if (entry.actorId !== actorId) throw new Error(`Entry actor ${entry.actorId} is not ${actorId}`);
+  return parseTimelineDetails(type, entry.details) as Record<string, unknown>;
+}
+
+/** Event payload keys are only ids, enums and field names (no title, no description). */
+export function expectNoFreeText(payload: Record<string, unknown>): void {
+  for (const key of Object.keys(payload)) {
+    if (!EVENT_KEYS.includes(key)) throw new Error(`Action event carries unexpected key "${key}"`);
+  }
 }
