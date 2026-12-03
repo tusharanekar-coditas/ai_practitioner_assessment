@@ -140,7 +140,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-7 detail tests pass.
 - **Commit:** `feat(incidents): add incident detail endpoint [T-3.4]`
 
-### [ ] T-3.5 Incident list
+### [x] T-3.5 Incident list
 - **Depends on:** T-3.4
 - **Files:** `apps/api/src/modules/incidents/{incidents.routes.ts,incidents.controller.ts,incidents.service.ts,incidents.repository.ts}`
 - **Do:** `GET /incidents` with the raw active-first query (plan P3), filters, sort, pagination, `getCommanders` batch.

@@ -1,10 +1,31 @@
-import type { IncidentStatus, Severity } from '@im/shared';
+import type { IncidentListQuery, IncidentStatus, Severity } from '@im/shared';
+import { ACTIVE_STATUSES } from '@im/shared';
 import type { Incident } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import type { Db, Tx } from '../../common/db';
 import type { IncidentRow } from './incidents.mapper';
 
 const withServices = { services: { include: { service: true } } } satisfies Prisma.IncidentInclude;
+
+/** Values as typed enum parameters (`$1::"Severity"`): Postgres has no `enum = text` operator. */
+function enumList(type: 'IncidentStatus' | 'Severity', values: readonly string[]): Prisma.Sql {
+  const cast = Prisma.raw(`"${type}"`);
+  return Prisma.join(values.map((v) => Prisma.sql`${v}::${cast}`));
+}
+
+/** Filters of `GET /incidents` (UC-6) as SQL conditions on `incidents i`. */
+function listConditions(query: Pick<IncidentListQuery, 'status' | 'severity' | 'serviceId'>): Prisma.Sql {
+  const conditions: Prisma.Sql[] = [];
+  if (query.status) conditions.push(Prisma.sql`i.status IN (${enumList('IncidentStatus', query.status)})`);
+  if (query.severity) conditions.push(Prisma.sql`i.severity IN (${enumList('Severity', query.severity)})`);
+  if (query.serviceId) {
+    const ids = Prisma.join(query.serviceId.map((id) => Prisma.sql`${id}::uuid`));
+    conditions.push(
+      Prisma.sql`EXISTS (SELECT 1 FROM incident_services s WHERE s.incident_id = i.id AND s.service_id IN (${ids}))`,
+    );
+  }
+  return conditions.length > 0 ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;
+}
 
 export interface NewIncident {
   title: string;
@@ -50,6 +71,39 @@ export const incidentsRepository = {
   /** The incident with its linked services, by readable number. */
   findRowBySeq(db: Db, seq: number): Promise<IncidentRow | null> {
     return db.incident.findUnique({ where: { seq }, include: withServices });
+  },
+
+  /** The incidents with their linked services, in the order of `ids` (unknown IDs are skipped). */
+  async findRowsByIds(db: Db, ids: string[]): Promise<IncidentRow[]> {
+    if (ids.length === 0) return [];
+    const rows = await db.incident.findMany({ where: { id: { in: ids } }, include: withServices });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [row] : [];
+    });
+  },
+
+  /**
+   * One page of incident IDs plus the total for `GET /incidents` (plan P3). Prisma cannot order by "active first", so
+   * one raw query does: active statuses first, then the rest, each group by `created_at` (and `seq` as tie-breaker)
+   * in the requested direction. The caller then loads the rows with Prisma.
+   */
+  async listPage(db: Db, query: IncidentListQuery): Promise<{ ids: string[]; total: number }> {
+    const where = listConditions(query);
+    const dir = Prisma.raw(query.sort === 'createdAt:asc' ? 'ASC' : 'DESC');
+    const active = enumList('IncidentStatus', ACTIVE_STATUSES);
+    const offset = (query.page - 1) * query.pageSize;
+
+    const [idRows, countRows] = await Promise.all([
+      db.$queryRaw<{ id: string }[]>(
+        Prisma.sql`SELECT i.id FROM incidents i ${where}
+          ORDER BY CASE WHEN i.status IN (${active}) THEN 0 ELSE 1 END, i.created_at ${dir}, i.seq ${dir}
+          LIMIT ${query.pageSize} OFFSET ${offset}`,
+      ),
+      db.$queryRaw<{ count: bigint }[]>(Prisma.sql`SELECT count(*) AS count FROM incidents i ${where}`),
+    ]);
+    return { ids: idRows.map((r) => r.id), total: Number(countRows[0]?.count ?? 0) };
   },
 
   /** Inserts the incident and its service links. `seq` comes from the database sequence (P1). */

@@ -1,4 +1,10 @@
-import type { DeclareIncidentInput, IncidentDetail } from '@im/shared';
+import type {
+  DeclareIncidentInput,
+  IncidentDetail,
+  IncidentListQuery,
+  IncidentSummary,
+  Paginated,
+} from '@im/shared';
 import { IncidentErrorCode, parseIncidentRef } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
@@ -9,7 +15,7 @@ import type { UserService } from '../auth/users.service';
 import type { ParticipantService } from '../people';
 import type { PostmortemGate, TimelineService } from '../timeline-postmortem';
 import type { IncidentCore, IncidentRow } from './incidents.mapper';
-import { toIncidentCore, toIncidentDetail } from './incidents.mapper';
+import { toIncidentCore, toIncidentDetail, toIncidentSummary } from './incidents.mapper';
 import { incidentsRepository as repo } from './incidents.repository';
 import type { ServicesService } from './services.service';
 
@@ -49,6 +55,11 @@ export interface IncidentService {
 
   // ---- Flows ----
 
+  /**
+   * UC-6. Filters by status, severity and service; active incidents first, then the rest, each newest first (or
+   * oldest first with `sort=createdAt:asc`). Any logged-in user (IN-R15).
+   */
+  list(query: IncidentListQuery): Promise<Paginated<IncidentSummary>>;
   /**
    * UC-7. `ref` is the UUID or the readable number (`INC-0042`, any case, leading zeros optional). Every logged-in
    * user can read every incident (OQ-6); `viewer` shows what *this* user may do. Unknown incident: `404`.
@@ -110,6 +121,20 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
 
     async canView(_userId, incidentId) {
       return (await repo.exists(prisma, incidentId)) ? 'OK' : 'NOT_FOUND';
+    },
+
+    async list(query) {
+      const { ids, total } = await repo.listPage(prisma, query);
+      const [rows, commanders] = await Promise.all([
+        repo.findRowsByIds(prisma, ids),
+        participantService.getCommanders(ids),
+      ]);
+      const items = rows.map((row) => {
+        const commander = commanders.get(row.id);
+        if (!commander) throw new Error(`Incident ${row.id} has no commander`);
+        return toIncidentSummary(row, commander);
+      });
+      return { items, total, page: query.page, pageSize: query.pageSize };
     },
 
     async getDetail(actor, ref) {
