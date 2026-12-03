@@ -80,7 +80,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** spec §4.3, §7, §9.1
 - **Done when:** TC-1.2 schema tests pass.
 
-### [ ] T-1.3 Pure people domain rules
+### [x] T-1.3 Pure people domain rules
 - **Depends on:** T-1.2
 - **Files:** `apps/api/src/modules/people/people.domain.ts`
 - **Do:** `findParticipant`, `commanderOf`, `checkJoin`, `authorizeManage`, `checkAdd`, `authorizeRoleChange`, `checkRoleChange`, `checkLeave`, `checkRemove`, `authorizeHandoff`, `planHandoff`, `diffRole` (plan §4.4, P7, P8, P9).
