@@ -166,7 +166,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 
 ## Phase 2 — Auth Frontend (plan §5)
 
-### [ ] T-2.1 Auth hooks and global 401 handling
+### [x] T-2.1 Auth hooks and global 401 handling
 - **Depends on:** T-0.7, T-1.8
 - **Files:** `apps/web/src/features/auth/hooks/*`, `apps/web/src/lib/api.ts`
 - **Do:** `useMe`, `useLogin`, `useLogout`, `useChangePassword`; any `401` clears the query cache and sends the user to `/login`.
