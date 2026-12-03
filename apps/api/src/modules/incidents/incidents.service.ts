@@ -8,6 +8,7 @@ import type {
   IncidentStats,
   IncidentSummary,
   Paginated,
+  ReplaceServicesInput,
 } from '@im/shared';
 import { IncidentErrorCode, parseIncidentRef } from '@im/shared';
 import type { PrismaClient } from '@prisma/client';
@@ -19,7 +20,7 @@ import type { UserService } from '../auth/users.service';
 import type { ParticipantService } from '../people';
 import type { PostmortemGate, TimelineService } from '../timeline-postmortem';
 import type { IncidentCore, IncidentRow } from './incidents.mapper';
-import { checkStatusTransition, statusTimestamps } from './incidents.domain';
+import { checkStatusTransition, diffServices, statusTimestamps } from './incidents.domain';
 import { toIncidentCore, toIncidentDetail, toIncidentSummary } from './incidents.mapper';
 import { incidentsRepository as repo } from './incidents.repository';
 import type { ServicesService } from './services.service';
@@ -88,6 +89,13 @@ export interface IncidentService {
    * severity. Sets `resolvedAt` / `closedAt` per IN-R8. Records `STATUS_CHANGED`, queues `incident.status-changed`.
    */
   changeStatus(actor: Actor, incidentId: string, input: ChangeStatusInput): Promise<IncidentDetail>;
+
+  /**
+   * UC-4. IC or Responder. Replaces the affected services with the full new list (1 to 20). Same set is a no-op.
+   * Added services must be active (`400 INVALID_SERVICE`, after the `403`); an archived service already linked may
+   * stay (IN-R10). Records `SERVICES_CHANGED` with name snapshots, queues `incident.details-updated`.
+   */
+  replaceServices(actor: Actor, incidentId: string, input: ReplaceServicesInput): Promise<IncidentDetail>;
 
   /** UC-1. Any active user. The declarer becomes the IC. Returns the new `IncidentDetail` (`201`). */
   declare(actor: Actor, input: DeclareIncidentInput): Promise<IncidentDetail>;
@@ -309,6 +317,53 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
         { event: 'incident.status-changed', actorId: actor.id, incidentId },
         'Incident status changed',
       );
+      return detailById(incidentId, actor.id);
+    },
+
+    async replaceServices(actor, incidentId, input) {
+      await transactions.run(async (tx, events) => {
+        const incident = await lockAndAuthorize(tx, actor, incidentId, ['COMMANDER', 'RESPONDER']);
+        const currentIds = await repo.listServiceIds(tx, incidentId);
+        const { added, removed } = diffServices(currentIds, input.serviceIds);
+        if (added.length === 0 && removed.length === 0) return; // IN-R13: no write, no entry, no event
+
+        const known = new Map(
+          (await servicesService.findByIds(tx, [...added, ...removed])).map((s) => [s.id, s]),
+        );
+        const bad = added.filter((id) => !known.get(id)?.isActive);
+        if (bad.length > 0) {
+          throw badRequest(
+            'One or more services are unknown or archived',
+            { serviceIds: bad },
+            IncidentErrorCode.INVALID_SERVICE,
+          );
+        }
+
+        const now = clock();
+        await repo.applyServiceChanges(tx, incidentId, { added, removed, now });
+        await repo.update(tx, incidentId, { updatedAt: now });
+        const snapshot = (ids: string[]) =>
+          ids.flatMap((id) => {
+            const s = known.get(id);
+            return s ? [{ id: s.id, name: s.name }] : [];
+          });
+        await timelineService.record(tx, {
+          incidentId,
+          type: 'SERVICES_CHANGED',
+          actorId: actor.id,
+          occurredAt: now,
+          details: { added: snapshot(added), removed: snapshot(removed) },
+        });
+        events.queue('incident.details-updated', {
+          incidentId,
+          actorId: actor.id,
+          occurredAt: now.toISOString(),
+          number: incident.number,
+          fields: ['services'],
+          severity: incident.severity,
+          status: incident.status,
+        });
+      });
       return detailById(incidentId, actor.id);
     },
 

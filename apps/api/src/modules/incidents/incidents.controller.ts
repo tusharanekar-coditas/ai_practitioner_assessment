@@ -3,6 +3,7 @@ import type {
   ChangeStatusInput,
   DeclareIncidentInput,
   IncidentListQuery,
+  ReplaceServicesInput,
 } from '@im/shared';
 import type { Request, RequestHandler } from 'express';
 import { unauthenticated } from '../../common/errors';
@@ -15,6 +16,7 @@ export interface IncidentsController {
   stats: RequestHandler;
   changeSeverity: RequestHandler;
   changeStatus: RequestHandler;
+  replaceServices: RequestHandler;
 }
 
 function actorOf(req: Request): Express.AuthUser {
@@ -35,6 +37,12 @@ export function createIncidentsController(incidentService: IncidentService): Inc
       const { id } = req.validated?.params as { id: string };
       const input = req.validated?.body as ChangeStatusInput;
       res.json(await incidentService.changeStatus(actorOf(req), id, input));
+    },
+
+    async replaceServices(req, res) {
+      const { id } = req.validated?.params as { id: string };
+      const input = req.validated?.body as ReplaceServicesInput;
+      res.json(await incidentService.replaceServices(actorOf(req), id, input));
     },
 
     async stats(_req, res) {

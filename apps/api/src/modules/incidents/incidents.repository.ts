@@ -127,6 +127,28 @@ export const incidentsRepository = {
     return tx.incident.update({ where: { id }, data });
   },
 
+  /** IDs of the services linked to the incident. */
+  async listServiceIds(db: Db, incidentId: string): Promise<string[]> {
+    const rows = await db.incidentService.findMany({ where: { incidentId }, select: { serviceId: true } });
+    return rows.map((r) => r.serviceId);
+  },
+
+  /** Removes and adds service links (the caller holds the row lock and has already diffed the sets). */
+  async applyServiceChanges(
+    tx: Tx,
+    incidentId: string,
+    changes: { added: string[]; removed: string[]; now: Date },
+  ): Promise<void> {
+    if (changes.removed.length > 0) {
+      await tx.incidentService.deleteMany({ where: { incidentId, serviceId: { in: changes.removed } } });
+    }
+    if (changes.added.length > 0) {
+      await tx.incidentService.createMany({
+        data: changes.added.map((serviceId) => ({ incidentId, serviceId, addedAt: changes.now })),
+      });
+    }
+  },
+
   /** Active incidents counted by severity, and the `RESOLVED` ones waiting to be closed (UC-8). */
   async countForStats(
     db: Db,

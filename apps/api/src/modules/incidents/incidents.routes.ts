@@ -5,6 +5,7 @@ import {
   incidentIdParamSchema,
   incidentListQuerySchema,
   incidentRefParamSchema,
+  replaceServicesSchema,
 } from '@im/shared';
 import type { RequestHandler, Router } from 'express';
 import { Router as createRouter } from 'express';
@@ -33,6 +34,11 @@ export function createIncidentsRouter(controller: IncidentsController, requireAu
     '/:id/status',
     validate({ params: incidentIdParamSchema, body: changeStatusSchema }),
     controller.changeStatus,
+  );
+  router.put(
+    '/:id/services',
+    validate({ params: incidentIdParamSchema, body: replaceServicesSchema }),
+    controller.replaceServices,
   );
   router.get('/:ref', validate({ params: incidentRefParamSchema }), controller.get);
 

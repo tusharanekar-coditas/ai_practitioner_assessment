@@ -180,7 +180,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-3 tests pass, including the full lifecycle, regression timestamps, gate refusal and the concurrent-change race.
 - **Commit:** `feat(incidents): add change status endpoint with close gate [T-3.9]`
 
-### [ ] T-3.10 Replace affected services
+### [x] T-3.10 Replace affected services
 - **Depends on:** T-3.8
 - **Files:** `apps/api/src/modules/incidents/{incidents.routes.ts,incidents.controller.ts,incidents.service.ts,incidents.repository.ts}`
 - **Do:** `PUT /incidents/:id/services` per plan §5.3; added must be active, kept archived allowed.
