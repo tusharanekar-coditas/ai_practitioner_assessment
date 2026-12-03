@@ -41,7 +41,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** UC-9, UC-10, PE-R17, INC-8 (people part)
 - **Done when:** TC-E.2 cases pass, including no Admin bypass, no status check, one query for `getCommanders`.
 
-### [ ] T-E.3 Auth hooks for PE-R18
+### [~] T-E.3 Auth hooks for PE-R18
 - **Depends on:** T-E.2, auth T-1.10, auth T-1.11
 - **Files:** `apps/api/src/modules/auth/{users.service.ts,users.repository.ts,ports/commander-check.ts}`
 - **Do:** `userService.lockActiveUser(tx, id)` (version-bumping `UPDATE … WHERE is_active RETURNING`, `404 NOT_FOUND` / `409 USER_INACTIVE`); `CommanderCheck.listOpenIncidentsCommandedBy(userId, { tx? })`; deactivate passes its Serializable `tx` to the check (plan §3.5, auth plan §4.6 / §4.7). Add `USER_INACTIVE` to shared error codes if not already there.
