@@ -8,6 +8,7 @@ import { DashboardPage } from '@/features/incidents/DashboardPage';
 import { DeclareIncidentPage } from '@/features/incidents/DeclareIncidentPage';
 import { IncidentDetailPage } from '@/features/incidents/detail/IncidentDetailPage';
 import { IncidentListPage } from '@/features/incidents/IncidentListPage';
+import { ServicesAdminPage } from '@/features/services/ServicesAdminPage';
 import { UsersAdminPage } from '@/features/users/UsersAdminPage';
 
 import { Layout } from './layout';
@@ -37,6 +38,11 @@ export const routes: RouteObject[] = [
               { path: '/incidents', element: <IncidentListPage /> },
               { path: '/incidents/new', element: <DeclareIncidentPage /> },
               { path: '/incidents/:number', element: <IncidentDetailPage /> },
+              {
+                path: '/admin/services',
+                element: <RequireAdmin />,
+                children: [{ index: true, element: <ServicesAdminPage /> }],
+              },
               {
                 path: '/admin/users',
                 element: <RequireAdmin />,

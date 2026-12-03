@@ -264,7 +264,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** component tests pass.
 - **Commit:** `feat(incidents): add detail summary, services and timeline panels [T-4.6]`
 
-### [ ] T-4.7 Services admin page
+### [x] T-4.7 Services admin page
 - **Depends on:** T-4.1
 - **Files:** `apps/web/src/features/services/{ServicesAdminPage.tsx,ServiceFormDialog.tsx}`, `apps/web/src/app/router.tsx`
 - **Do:** route `/admin/services` behind `RequireAdmin`; table, search, state filter; create/edit dialog; archive/restore; `SERVICE_NAME_TAKEN` message on the name field.
