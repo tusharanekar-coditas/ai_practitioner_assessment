@@ -194,7 +194,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** spec §8, NFR-4
 - **Done when:** Users link shows for Admin only; logout returns to `/login`.
 
-### [ ] T-2.5 Users admin page
+### [x] T-2.5 Users admin page
 - **Depends on:** T-2.4, T-1.11
 - **Files:** `apps/web/src/features/users/*`
 - **Do:** table with search + filters; create, edit, reset-password dialogs; deactivate confirm; reactivate; error messages for `EMAIL_TAKEN`, `LAST_ADMIN`, `SELF_ACTION_NOT_ALLOWED`, `USER_IS_COMMANDER`.

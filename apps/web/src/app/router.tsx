@@ -4,14 +4,10 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireAdmin } from '@/features/auth/RequireAdmin';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { RequirePasswordChanged } from '@/features/auth/RequirePasswordChanged';
+import { UsersAdminPage } from '@/features/users/UsersAdminPage';
 import { HomePage } from './home-page';
 import { Layout } from './layout';
 import { NotFoundPage } from './not-found-page';
-
-/** Placeholder until the users admin page arrives (T-2.5). */
-function UsersAdminPlaceholder() {
-  return <h1 className="text-2xl font-semibold">Users</h1>;
-}
 
 /**
  * Route table (plan section 5.1). Tests render it with a memory router.
@@ -37,7 +33,7 @@ export const routes: RouteObject[] = [
               {
                 path: '/admin/users',
                 element: <RequireAdmin />,
-                children: [{ index: true, element: <UsersAdminPlaceholder /> }],
+                children: [{ index: true, element: <UsersAdminPage /> }],
               },
               { path: '*', element: <NotFoundPage /> },
             ],
