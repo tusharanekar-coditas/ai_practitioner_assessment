@@ -232,7 +232,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** component tests pass.
 - **Commit:** `feat(incidents): add dashboard page and navigation [T-4.2]`
 
-### [ ] T-4.3 Incident list page
+### [x] T-4.3 Incident list page
 - **Depends on:** T-4.1
 - **Files:** `apps/web/src/features/incidents/IncidentListPage.tsx`, `apps/web/src/app/router.tsx`
 - **Do:** table (number, title, severity, status, services, IC, created local time, duration); filters + sort in URL query; pagination.
