@@ -147,7 +147,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** ACT-5, ACT-6, UC-6, UC-7
 - **Done when:** TC-3.4 cases pass.
 
-### [ ] T-3.5 End-to-end journeys
+### [x] T-3.5 End-to-end journeys
 - **Depends on:** T-3.3, T-3.4, T-2.9
 - **Files:** `e2e/actions.spec.ts`
 - **Do:** journeys in plan §6.
