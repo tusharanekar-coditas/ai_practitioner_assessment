@@ -31,6 +31,10 @@ import { createUsersController } from './modules/auth/users.controller';
 import { createUsersRouter } from './modules/auth/users.routes';
 import type { UserService } from './modules/auth/users.service';
 import { createUserService } from './modules/auth/users.service';
+import { createServicesController } from './modules/incidents/services.controller';
+import { createServicesRouter } from './modules/incidents/services.routes';
+import type { ServicesService } from './modules/incidents/services.service';
+import { createServicesService } from './modules/incidents/services.service';
 import type { ParticipantService } from './modules/people';
 import { createParticipantService } from './modules/people';
 import type { PostmortemGate, TimelineService } from './modules/timeline-postmortem';
@@ -64,6 +68,8 @@ export interface AppServices {
   throttle: LoginThrottle;
   authService: AuthService;
   userService: UserService;
+  /** `incidents`: the service catalog. */
+  servicesService: ServicesService;
   /** `people` (early part): roles, commanders. */
   participantService: ParticipantService;
   /** `timeline-postmortem` (early part): `record(tx, input)` and `list`. */
@@ -111,6 +117,7 @@ export function createServices(deps: AppDeps): AppServices {
   const participantService = createParticipantService({ prisma, userService });
   late.participants = participantService;
   const timelineService = createTimelineService({ prisma, clock, userService });
+  const servicesService = createServicesService({ prisma, clock, logger });
   const requireAuth = createRequireAuth(prisma);
   return {
     clock,
@@ -122,6 +129,7 @@ export function createServices(deps: AppDeps): AppServices {
     throttle,
     authService,
     userService,
+    servicesService,
     participantService,
     timelineService,
     postmortemGate: deps.postmortemGate ?? stubPostmortemGate,
@@ -174,6 +182,11 @@ export function createApp(deps: AppDeps, services: AppServices = createServices(
       services.requireAuth,
       services.requireAdmin,
     ),
+  );
+
+  api.use(
+    '/services',
+    createServicesRouter(createServicesController(services.servicesService), services.requireAuth),
   );
 
   deps.extraRoutes?.(api, services);

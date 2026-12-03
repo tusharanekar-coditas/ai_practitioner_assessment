@@ -108,7 +108,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 
 ## Phase 3 — Incidents Backend (plan §5)
 
-### [ ] T-3.1 Service catalog backend
+### [x] T-3.1 Service catalog backend
 - **Depends on:** T-1.5
 - **Files:** `apps/api/src/modules/incidents/{services.routes.ts,services.controller.ts,services.service.ts,services.repository.ts}`, `apps/api/src/app.ts`, `apps/api/test/helpers/services.ts`
 - **Do:** `GET /services`, `POST /services`, `PATCH /services/:id`, `POST /services/:id/archive`, `/restore` (plan §5.3 Catalog); `P2002` → `409 SERVICE_NAME_TAKEN`; `servicesService.findActiveByIds(tx, ids)`; admin action logs; test helper `createService({ name, isActive })`.
