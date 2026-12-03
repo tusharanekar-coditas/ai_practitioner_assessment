@@ -21,7 +21,7 @@ beforeEach(async () => {
 afterAll(disconnect);
 
 describe('seed (AUTH-5, AU-R18, UC-11)', () => {
-  it('TC-1.12-01 creates one Admin who can log in plus the two demo Members', async () => {
+  it('TC-1.12-01 creates one Admin who can log in plus the five demo Members', async () => {
     await seed(prisma, env);
 
     const admins = await prisma.user.findMany({ where: { appRole: 'ADMIN' } });
@@ -34,18 +34,24 @@ describe('seed (AUTH-5, AU-R18, UC-11)', () => {
     expect(await verifyPassword(env.SEED_ADMIN_PASSWORD, admins[0]!.passwordHash)).toBe(true);
 
     const members = await prisma.user.findMany({ where: { appRole: 'MEMBER' }, orderBy: { email: 'asc' } });
-    expect(members.map((m) => m.email)).toEqual(['alice@example.test', 'bob@example.test']);
+    expect(members.map((m) => m.email)).toEqual([
+      'alice@example.test',
+      'bob@example.test',
+      'carol@example.test',
+      'dave@example.test',
+      'erin@example.test',
+    ]);
     for (const m of members) {
       expect(m.mustChangePassword).toBe(false);
       expect(await verifyPassword(env.SEED_DEMO_PASSWORD, m.passwordHash)).toBe(true);
     }
   });
 
-  it('TC-1.12-02 running twice leaves one Admin and two Members', async () => {
+  it('TC-1.12-02 running twice leaves one Admin and five Members', async () => {
     await seed(prisma, env);
     await seed(prisma, env);
     expect(await prisma.user.count({ where: { appRole: 'ADMIN' } })).toBe(1);
-    expect(await prisma.user.count({ where: { appRole: 'MEMBER' } })).toBe(2);
+    expect(await prisma.user.count({ where: { appRole: 'MEMBER' } })).toBe(5);
   });
 
   it('TC-1.12-03 a second run with a different admin password leaves the existing Admin unchanged', async () => {

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { hashPassword } from '../src/modules/auth/password';
 import { seedIncidents } from './seed/incidents';
+import { seedPeople } from './seed/people';
 
 const seedEnvSchema = z.object({
   SEED_ADMIN_EMAIL: emailSchema,
@@ -41,9 +42,13 @@ export function parseSeedEnv(env: Record<string, string | undefined>): SeedEnv {
 export const DEMO_MEMBERS = [
   { email: 'alice@example.test', name: 'Alice Demo' },
   { email: 'bob@example.test', name: 'Bob Demo' },
+  // Carol, Dave and Erin fill the other incident roles of the sample incidents (prisma/seed/people.ts).
+  { email: 'carol@example.test', name: 'Carol Demo' },
+  { email: 'dave@example.test', name: 'Dave Demo' },
+  { email: 'erin@example.test', name: 'Erin Demo' },
 ] as const;
 
-/** Creates the first Admin, the demo Members, the sample catalog and incidents if they don't exist yet. Existing rows are left alone. */
+/** Creates the first Admin, the demo Members, the sample catalog, incidents and participants if they don't exist yet. Existing rows are left alone. */
 export async function seed(
   prisma: PrismaClient,
   env: Record<string, string | undefined> = process.env,
@@ -79,6 +84,7 @@ export async function seed(
   }
 
   await seedIncidents(prisma, { adminEmail: config.SEED_ADMIN_EMAIL });
+  await seedPeople(prisma);
 }
 
 async function main(): Promise<void> {

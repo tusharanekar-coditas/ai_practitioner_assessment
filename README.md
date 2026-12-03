@@ -44,6 +44,7 @@ docker compose exec api npm run db:seed
 | First Admin     | `SEED_ADMIN_EMAIL` (`admin@example.test`) | `SEED_ADMIN_PASSWORD` (`change-me-admin`) | Admin  |
 | Demo Member     | `alice@example.test`                    | `SEED_DEMO_PASSWORD` (`change-me-demo`)   | Member |
 | Demo Member     | `bob@example.test`                      | `SEED_DEMO_PASSWORD` (`change-me-demo`)   | Member |
+| Demo Member     | `carol@example.test`, `dave@example.test`, `erin@example.test` | `SEED_DEMO_PASSWORD` | Member |
 
 The values in parentheses are the defaults of `.env.example`. Change them in `.env` before seeding anything
 that is not a throwaway machine.

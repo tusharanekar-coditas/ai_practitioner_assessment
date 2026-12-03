@@ -136,7 +136,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PE-R14, PE-R18, §8 rule 1
 - **Done when:** TC-1.10 cases pass 20 runs in a row; backend coverage ≥ 80% on `src/modules/people/**`.
 
-### [ ] T-1.11 Seed participants
+### [x] T-1.11 Seed participants
 - **Depends on:** T-1.9
 - **Files:** `apps/api/prisma/seed.ts`
 - **Do:** sample incidents get a Comms Lead, Responders and an Observer from the demo Members (IC already set by `incidents` seed), through `participantService` so timeline entries exist. Re-running changes nothing.

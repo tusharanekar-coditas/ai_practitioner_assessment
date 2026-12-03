@@ -34,7 +34,8 @@ describe('seed: sample catalog and incidents (UC-10)', () => {
       expect(commanders, incident.title).toHaveLength(1);
 
       const entries = await prisma.timelineEntry.findMany({
-        where: { incidentId: incident.id },
+        // The people step adds its own entries (people TC-1.11-01); this test looks at the incident's own.
+        where: { incidentId: incident.id, type: { in: ['INCIDENT_DECLARED', 'STATUS_CHANGED'] } },
         orderBy: [{ occurredAt: 'asc' }, { recordedAt: 'asc' }, { seq: 'asc' }],
       });
       expect(entries[0]!.type, incident.title).toBe('INCIDENT_DECLARED');
