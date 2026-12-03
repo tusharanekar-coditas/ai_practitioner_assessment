@@ -148,7 +148,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** AUTH-4, AUTH-7, AUTH-8, AU-R9 – AU-R17, UC-6 – UC-9
 - **Done when:** UC-6 – UC-9 tests pass, including `EMAIL_TAKEN`, `LAST_ADMIN`, `SELF_ACTION_NOT_ALLOWED`, `USER_IS_COMMANDER` (stub port), idempotent deactivate/reactivate, sessions ended, event emitted once.
 
-### [ ] T-1.11 User directory and `getActiveUserOrThrow`
+### [x] T-1.11 User directory and `getActiveUserOrThrow`
 - **Depends on:** T-1.10
 - **Files:** `apps/api/src/modules/auth/{users.routes.ts,users.controller.ts,users.service.ts}`
 - **Do:** `GET /users`, `GET /users/:id` with Member vs Admin projections; `userService.getActiveUserOrThrow`, `userService.searchActive` for other modules.

@@ -1,4 +1,10 @@
-import { createUserSchema, resetPasswordSchema, updateUserSchema, userIdParamSchema } from '@im/shared';
+import {
+  createUserSchema,
+  resetPasswordSchema,
+  updateUserSchema,
+  userIdParamSchema,
+  userListQuerySchema,
+} from '@im/shared';
 import type { RequestHandler, Router } from 'express';
 import { Router as createRouter } from 'express';
 import { validate } from '../../common/validate';
@@ -19,6 +25,8 @@ export function createUsersRouter(
 
   router.use(requireAuth);
 
+  router.get('/', validate({ query: userListQuerySchema }), controller.list);
+  router.get('/:id', idParams, controller.get);
   router.post('/', validate({ body: createUserSchema }), requireAdmin, controller.create);
   router.patch('/:id', validate({ params: userIdParamSchema, body: updateUserSchema }), controller.update);
   router.post('/:id/deactivate', idParams, controller.deactivate);
