@@ -62,7 +62,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Do:** Vite + React + TS; Tailwind; shadcn/ui init with the components in plan §3.4; React Router; TanStack Query provider; `lib/api.ts` (`credentials: 'include'`, JSON, `ApiError`); dev proxy for `/api` and `/socket.io` to port 3000.
 - **Done when:** `npm run dev -w apps/web` shows a placeholder page; a request to `/api/v1/health` through the proxy succeeds.
 
-### [ ] T-0.7 Web and end-to-end test setup
+### [x] T-0.7 Web and end-to-end test setup
 - **Depends on:** T-0.6
 - **Files:** `apps/web/vitest.config.ts`, `apps/web/src/test/setup.ts`, `e2e/{playwright.config.ts,smoke.spec.ts}`
 - **Do:** Vitest with jsdom + React Testing Library; Playwright config pointing at `http://localhost:5173`; smoke test that the app loads.
