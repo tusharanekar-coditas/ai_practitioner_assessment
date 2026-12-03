@@ -154,7 +154,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** ACT-1 – ACT-6, TL-1 (actions part), §8 rule 7
 - **Done when:** TC-3.5 Playwright cases pass against `docker compose up` + seed.
 
-### [ ] T-3.6 Module wrap-up
+### [x] T-3.6 Module wrap-up
 - **Depends on:** T-3.5
 - **Files:** `README.md`, `modules/actions/tasks.md`
 - **Do:** full check: `npm run lint`, `npm test` (all workspaces, coverage gate), `npm run test:e2e`; README note on action status rules and My actions; tick all tasks.

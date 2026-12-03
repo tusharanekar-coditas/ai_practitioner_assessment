@@ -98,6 +98,27 @@ incident; the **People** panel on the incident page lists them by role.
   absent IC, because a user who is IC of an open incident cannot be deactivated.
 - A Closed incident is read-only, including its people. Every change is written to the incident timeline.
 
+## Actions and My actions
+
+The **Actions** panel on the incident page lists the incident's action items in two groups, **Mitigation** (worked during
+the incident) and **Follow-up** (after it, often from the postmortem). Everyone logged in can read them.
+
+- **Create:** the IC, Comms Lead and Responders add an action (title, type, an active user as owner, optional description
+  and due date) while the incident is not Closed. Observers and people not on the incident cannot, and an Admin gets no
+  extra right. The owner does not have to be on the incident.
+- **Status:** `Open`, `In progress`, `Done`, `Cancelled`. Only the owner or the IC changes it. Allowed moves: Open to In
+  progress, Done or Cancelled; In progress to Open, Done or Cancelled; Done or Cancelled back to Open (reopen). Nothing
+  else (reopen first). Setting the same status changes nothing.
+- **Edit:** the owner or the IC edits title, description, due date and owner, in any status, while the incident is not
+  Closed. Actions are never deleted: cancel them.
+- **After Close:** only the status of a Follow-up can still change (including reopen). Mitigation actions stay as they were
+  and are read-only. Closing is not blocked by open actions.
+- **Overdue:** an open action whose due date is before today (in your own time zone) shows an "Overdue" badge.
+- **My actions** (top bar): everything you own across incidents, default Open and In progress, with filters (status,
+  type, "Overdue only") and sorting. You can change the status in place.
+- Every create, edit and status change is written to the incident timeline. The seed adds a few sample actions
+  (including one overdue) through the same code.
+
 ## Users and passwords
 
 - **Create a user:** log in as an Admin, open **Users**, choose **New user**, set a temporary password and
