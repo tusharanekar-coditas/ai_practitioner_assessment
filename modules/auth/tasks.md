@@ -56,7 +56,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Do:** Vitest node environment; global setup runs `prisma migrate reset --force --skip-seed` on `incident_test`; `createTestApp()`; `truncate(tables)` helper; coverage via `@vitest/coverage-v8` with 80% line threshold on `src/modules/**`.
 - **Done when:** health and 404 integration tests pass with `npm test -w apps/api`.
 
-### [ ] T-0.6 Web shell
+### [x] T-0.6 Web shell
 - **Depends on:** T-0.2
 - **Files:** `apps/web/*` (Vite scaffold), `apps/web/src/app/{router.tsx,providers.tsx,layout.tsx}`, `apps/web/src/lib/{api.ts,query-client.ts}`, `apps/web/src/components/ui/*`, `apps/web/vite.config.ts`
 - **Do:** Vite + React + TS; Tailwind; shadcn/ui init with the components in plan §3.4; React Router; TanStack Query provider; `lib/api.ts` (`credentials: 'include'`, JSON, `ApiError`); dev proxy for `/api` and `/socket.io` to port 3000.
