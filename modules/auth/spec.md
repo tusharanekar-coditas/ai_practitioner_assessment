@@ -201,6 +201,7 @@ Base path `/api/v1`. Errors follow `CONTEXT.md` §6.4.
 | `requireAuth` middleware | Rejects requests without a session with `401`, enforces AU-R6, puts `req.user` (`{ id, name, email, appRole }`) on the request |
 | `requireAdmin` middleware | `403` unless `req.user.appRole === ADMIN` |
 | `userService.getActiveUserOrThrow(id)` | Used by `people` and `actions` to make sure a referenced user exists and is active (AU-R16). Unknown or inactive user → `404` / `400` as the caller decides |
+| `userService.lockActiveUser(tx, id)` | Used by `people` (and `incidents` declare, via `addInitialCommander`) before making a user Incident Commander. Writes a new version of the user row (`UPDATE … WHERE is_active`) so a concurrent deactivation fails its Serializable check and retries. Unknown → `404 NOT_FOUND`, inactive → `409 USER_INACTIVE` (added 2026-12-03, people plan P3) |
 | `userService.searchActive(q)` | Directory lookup for pickers |
 | `authenticateSocket(handshake)` | Validates the session cookie on a Socket.IO handshake (for `realtime`, RT-4) |
 | `sessionService.destroyAllForUser(userId)` | Used by AU-R8, AU-R11, AU-R12 |

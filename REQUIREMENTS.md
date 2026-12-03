@@ -43,7 +43,7 @@ Decisions made with the product owner during Inception.
 
 | Role | Can do |
 |------|--------|
-| **Admin** | Everything a Member can, plus manage users and the service catalog |
+| **Admin** | Everything a Member can, plus manage users and the service catalog, and reassign the Incident Commander of any non-Closed incident (added 2026-12-03, people spec OQ-3) |
 | **Member** | Log in, declare incidents, join incidents, act within the incident roles held |
 
 ### 4.2 Incident roles (per incident)
@@ -116,12 +116,13 @@ IDs use the module prefix. **Must** = v1 scope. **Should** = v1 if time allows.
 
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| PPL-1 | Any Member joins an open incident as Responder or Observer | Must |
-| PPL-2 | IC adds users to the incident and assigns or changes their incident role | Must |
+| PPL-1 | Any Member joins an open incident (any status except Closed) as Responder or Observer | Must |
+| PPL-2 | IC adds users to the incident, assigns or changes their incident role, and removes participants (remove added 2026-12-03, people spec OQ-6) | Must |
 | PPL-3 | IC hands off the IC role to another participant; exactly one IC at all times | Must |
 | PPL-4 | Participants leave the incident (IC must hand off first) | Must |
 | PPL-5 | Every role change, join and leave is recorded on the timeline | Must |
 | PPL-6 | Incident page lists participants grouped by role | Must |
+| PPL-7 | Admin reassigns the IC of any non-Closed incident; the change is recorded on the timeline (added 2026-12-03, people spec OQ-3) | Must |
 
 ### 6.4 `communications` — Communicate updates
 

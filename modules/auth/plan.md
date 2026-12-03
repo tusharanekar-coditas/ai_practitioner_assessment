@@ -213,7 +213,7 @@ At demo scale (≤ 50 users) one primary-key lookup per request is cheap (NFR-3)
 
 **Admin user changes (UC-6 – UC-9)**
 - Every check-then-write that counts Admins runs in a `Serializable` transaction: count active Admins → domain check → update. On a serialization conflict, retry once, then `409`. Two Admins can't demote each other at the same moment and leave zero.
-- **Deactivate:** `checkDeactivate` (uses `CommanderCheck` result) → update `isActive=false, deactivatedAt=now` → `destroyAllForUser` in the same transaction → after commit, emit `user.deactivated { userId }`.
+- **Deactivate:** `checkDeactivate` (uses the `CommanderCheck` result, read inside the same Serializable transaction by passing `{ tx }`; added 2026-12-03, people plan P3 / §3.5) → update `isActive=false, deactivatedAt=now` → `destroyAllForUser` in the same transaction → after commit, emit `user.deactivated { userId }`.
 - **Reactivate:** set `isActive=true, deactivatedAt=null`. Idempotent.
 - **Reset:** `checkAdminReset` → hash → `mustChangePassword=true` → `destroyAllForUser`, in one transaction.
 - **Create:** normalize email → hash temp password → insert with `mustChangePassword=true`. Unique violation (`P2002`) → `409 EMAIL_TAKEN`.
@@ -232,7 +232,7 @@ At demo scale (≤ 50 users) one primary-key lookup per request is cheap (NFR-3)
 
 ```ts
 export interface CommanderCheck {
-  listOpenIncidentsCommandedBy(userId: string): Promise<{ id: string; number: string }[]>;
+  listOpenIncidentsCommandedBy(userId: string, opts?: { tx?: Prisma.TransactionClient }): Promise<{ id: string; number: string }[]>;
 }
 export const noIncidentsCommanderCheck: CommanderCheck = {
   listOpenIncidentsCommandedBy: async () => [],
