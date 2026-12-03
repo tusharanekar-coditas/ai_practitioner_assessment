@@ -1,5 +1,6 @@
 import type {
   ChangeSeverityInput,
+  ChangeStatusInput,
   DeclareIncidentInput,
   IncidentDetail,
   IncidentListQuery,
@@ -18,6 +19,7 @@ import type { UserService } from '../auth/users.service';
 import type { ParticipantService } from '../people';
 import type { PostmortemGate, TimelineService } from '../timeline-postmortem';
 import type { IncidentCore, IncidentRow } from './incidents.mapper';
+import { checkStatusTransition, statusTimestamps } from './incidents.domain';
 import { toIncidentCore, toIncidentDetail, toIncidentSummary } from './incidents.mapper';
 import { incidentsRepository as repo } from './incidents.repository';
 import type { ServicesService } from './services.service';
@@ -80,6 +82,13 @@ export interface IncidentService {
    */
   changeSeverity(actor: Actor, incidentId: string, input: ChangeSeverityInput): Promise<IncidentDetail>;
 
+  /**
+   * UC-3. IC only. Lifecycle per IN-R6 (`409 INVALID_TRANSITION` with `{ from, to, allowed }`); `RESOLVED` to `CLOSED`
+   * also needs `postmortemGate.canClose` (`409 POSTMORTEM_REQUIRED`), called in the same transaction with the locked
+   * severity. Sets `resolvedAt` / `closedAt` per IN-R8. Records `STATUS_CHANGED`, queues `incident.status-changed`.
+   */
+  changeStatus(actor: Actor, incidentId: string, input: ChangeStatusInput): Promise<IncidentDetail>;
+
   /** UC-1. Any active user. The declarer becomes the IC. Returns the new `IncidentDetail` (`201`). */
   declare(actor: Actor, input: DeclareIncidentInput): Promise<IncidentDetail>;
 }
@@ -98,6 +107,7 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
     participantService,
     timelineService,
     servicesService,
+    postmortemGate,
   } = deps;
 
   async function load(db: Db, incidentId: string): Promise<IncidentCore> {
@@ -231,6 +241,74 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
           'Incident severity changed',
         );
       }
+      return detailById(incidentId, actor.id);
+    },
+
+    async changeStatus(actor, incidentId, input) {
+      await transactions.run(async (tx, events) => {
+        const incident = await lockAndAuthorize(tx, actor, incidentId, ['COMMANDER']);
+        const from = incident.status;
+        const to = input.status;
+
+        const check = checkStatusTransition(from, to);
+        if (!check.ok) {
+          throw conflict(
+            check.code === 'INCIDENT_CLOSED'
+              ? IncidentErrorCode.INCIDENT_CLOSED
+              : IncidentErrorCode.INVALID_TRANSITION,
+            check.code === 'INCIDENT_CLOSED'
+              ? 'Closed incidents are read-only'
+              : 'This status change is not allowed',
+            { from, to, allowed: check.allowed },
+          );
+        }
+
+        // Close gate (rule 4, IN-R7): same transaction, severity read under the lock.
+        if (to === 'CLOSED') {
+          const gate = await postmortemGate.canClose(tx, { incidentId, severity: incident.severity });
+          if (!gate.ok) {
+            throw conflict(
+              IncidentErrorCode.POSTMORTEM_REQUIRED,
+              'A postmortem must be published before this incident can be closed',
+              gate.details,
+            );
+          }
+        }
+
+        const now = clock();
+        const times = statusTimestamps(from, to, now, incident);
+        await repo.update(tx, incidentId, {
+          status: to,
+          resolvedAt: times.resolvedAt,
+          closedAt: times.closedAt,
+          updatedAt: now,
+        });
+        await timelineService.record(tx, {
+          incidentId,
+          type: 'STATUS_CHANGED',
+          actorId: actor.id,
+          occurredAt: now,
+          details: {
+            from,
+            to,
+            isRegression: check.isRegression,
+            ...(input.note ? { note: input.note } : {}),
+          },
+        });
+        events.queue('incident.status-changed', {
+          incidentId,
+          actorId: actor.id,
+          occurredAt: now.toISOString(),
+          number: incident.number,
+          from,
+          to,
+          severity: incident.severity,
+        });
+      });
+      logger.info(
+        { event: 'incident.status-changed', actorId: actor.id, incidentId },
+        'Incident status changed',
+      );
       return detailById(incidentId, actor.id);
     },
 

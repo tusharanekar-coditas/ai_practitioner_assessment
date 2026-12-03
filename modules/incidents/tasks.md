@@ -172,7 +172,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** UC-2 tests pass, including check order.
 - **Commit:** `feat(incidents): add change severity endpoint [T-3.8]`
 
-### [ ] T-3.9 Change status
+### [x] T-3.9 Change status
 - **Depends on:** T-3.8
 - **Files:** `apps/api/src/modules/incidents/{incidents.routes.ts,incidents.controller.ts,incidents.service.ts}`
 - **Do:** `POST /incidents/:id/status`; `checkStatusTransition`, `statusTimestamps`, close gate inside the transaction with the locked severity; `info` log.

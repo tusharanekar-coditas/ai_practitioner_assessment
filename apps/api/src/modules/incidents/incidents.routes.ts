@@ -1,5 +1,6 @@
 import {
   changeSeveritySchema,
+  changeStatusSchema,
   declareIncidentSchema,
   incidentIdParamSchema,
   incidentListQuerySchema,
@@ -27,6 +28,11 @@ export function createIncidentsRouter(controller: IncidentsController, requireAu
     '/:id/severity',
     validate({ params: incidentIdParamSchema, body: changeSeveritySchema }),
     controller.changeSeverity,
+  );
+  router.post(
+    '/:id/status',
+    validate({ params: incidentIdParamSchema, body: changeStatusSchema }),
+    controller.changeStatus,
   );
   router.get('/:ref', validate({ params: incidentRefParamSchema }), controller.get);
 
