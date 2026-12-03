@@ -187,7 +187,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** UC-3, UC-5, AU-R6
 - **Done when:** guard redirect tests pass; change-password tests pass for success, wrong current password, same password.
 
-### [ ] T-2.4 App shell
+### [x] T-2.4 App shell
 - **Depends on:** T-2.3
 - **Files:** `apps/web/src/app/layout.tsx`, `apps/web/src/components/UserMenu.tsx`
 - **Do:** top bar, nav with Admin-only Users link, user menu (name, role badge, change password, logout); laptop and tablet widths.
