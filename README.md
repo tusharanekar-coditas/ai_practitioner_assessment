@@ -76,6 +76,28 @@ The dashboard then shows 2 active SEV1, 1 SEV2, 1 SEV3 and 1 resolved incident a
 be closed until the `timeline-postmortem` module publishes a postmortem (until then the close gate refuses it). The
 Admin manages the catalog at `/admin/services`.
 
+The seed also adds people to the open sample incidents (a Comms Lead, Responders and an Observer, from Carol, Dave,
+Erin and the other demo Member), through the same join and add code, so their timelines show who joined and when.
+The closed incident keeps only its Incident Commander.
+
+## Incident roles and hand-off
+
+Every person on an incident has one role: **Incident Commander (IC)**, **Comms Lead**, **Responder** or **Observer**.
+An incident has exactly one IC, always, and at most one Comms Lead. Everyone logged in can see everyone on every
+incident; the **People** panel on the incident page lists them by role.
+
+- **Join:** any Member joins an open incident (any status except Closed) as Responder or Observer.
+- **Leave:** anyone except the IC. The IC must hand off first.
+- **Change your own role:** Responder and Observer switch between the two; a Comms Lead can step down.
+- **The IC** adds people (Comms Lead, Responder or Observer), changes their roles and removes them. Only one Comms
+  Lead at a time: change the current one first.
+- **Hand off command:** the IC picks another participant, who becomes IC at once. The old IC chooses their role
+  afterwards (Responder by default, or Observer, or Comms Lead if that slot is free).
+- **Admins** have no incident role by default. An Admin who is not the IC can **Reassign Commander** to any active user
+  when the IC is not available; that user is added to the incident if needed. This also lets an Admin deactivate an
+  absent IC, because a user who is IC of an open incident cannot be deactivated.
+- A Closed incident is read-only, including its people. Every change is written to the incident timeline.
+
 ## Users and passwords
 
 - **Create a user:** log in as an Admin, open **Users**, choose **New user**, set a temporary password and

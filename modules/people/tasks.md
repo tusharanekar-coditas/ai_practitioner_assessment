@@ -189,7 +189,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-1 – PPL-7, TL-1 (people part)
 - **Done when:** TC-2.6 Playwright cases pass against `docker compose up` + seed.
 
-### [ ] T-2.7 Module wrap-up
+### [~] T-2.7 Module wrap-up
 - **Depends on:** T-2.6
 - **Files:** `README.md`, `modules/people/tasks.md`
 - **Do:** full check: `npm run lint`, `npm test` (all workspaces, coverage gate), `npm run test:e2e`; README note on incident roles and handoff; tick all tasks.
