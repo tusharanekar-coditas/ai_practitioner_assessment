@@ -44,7 +44,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Do:** `db` service on `postgres:16` with a volume and `pg_isready` health check; init script creates databases `incident` and `incident_test`.
 - **Done when:** `docker compose up db` reports healthy and both databases exist.
 
-### [ ] T-0.4 API shell
+### [x] T-0.4 API shell
 - **Depends on:** T-0.2, T-0.3
 - **Files:** `apps/api/{package.json,tsconfig.json}`, `apps/api/prisma/schema.prisma` (datasource + generator only), `apps/api/src/{app.ts,server.ts,config.ts}`, `apps/api/src/common/{logger.ts,errors.ts,error-handler.ts,validate.ts,db.ts,event-bus.ts,clock.ts}`
 - **Do:** everything in plan §3.3: Zod-checked config, `createApp(deps)`, pino logging with request ID and redaction, `AppError` + helpers, central error handler, `validate()` middleware, Prisma client, typed event bus (emit after commit), injectable `clock`, `GET /api/v1/health`, JSON 404 handler.

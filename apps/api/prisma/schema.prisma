@@ -1,0 +1,11 @@
+// Prisma schema (CONTEXT.md section 2). Models are added module by module.
+// T-0.4 holds only the datasource and generator; auth models arrive in T-1.1.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

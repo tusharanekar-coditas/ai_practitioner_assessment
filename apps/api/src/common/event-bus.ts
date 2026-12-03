@@ -1,0 +1,67 @@
+import { EventEmitter } from 'node:events';
+
+/**
+ * Domain events on the in-process bus (CONTEXT.md section 10 C5): names are `<entity>.<kebab-past-tense-verb>`.
+ * Each module adds its own events here. Events are emitted only after the transaction that caused them commits.
+ */
+export interface DomainEventMap {
+  /** auth: a user was deactivated. `realtime` disconnects that user's sockets. */
+  'user.deactivated': { userId: string };
+}
+
+export type DomainEventName = keyof DomainEventMap;
+export type DomainEventListener<K extends DomainEventName> = (
+  payload: DomainEventMap[K],
+) => void | Promise<void>;
+
+/** Typed in-process event bus. A throwing or rejecting listener never breaks the caller. */
+export class EventBus {
+  private readonly emitter = new EventEmitter();
+
+  constructor(private readonly onListenerError: (err: unknown, event: string) => void = () => undefined) {
+    // Several modules may listen to the same event.
+    this.emitter.setMaxListeners(50);
+  }
+
+  /** Subscribes to an event. Returns an unsubscribe function. */
+  on<K extends DomainEventName>(event: K, listener: DomainEventListener<K>): () => void {
+    const wrapped = (payload: DomainEventMap[K]) => {
+      try {
+        const result = listener(payload);
+        if (result instanceof Promise) result.catch((err: unknown) => this.onListenerError(err, event));
+      } catch (err) {
+        this.onListenerError(err, event);
+      }
+    };
+    this.emitter.on(event, wrapped);
+    return () => this.emitter.off(event, wrapped);
+  }
+
+  /** Delivers an event to listeners now. Services call this only via `PendingEvents.flush` after commit. */
+  emit<K extends DomainEventName>(event: K, payload: DomainEventMap[K]): void {
+    this.emitter.emit(event, payload);
+  }
+}
+
+/** Events queued inside a transaction. `flush` delivers them once after commit; `discard` drops them on rollback. */
+export class PendingEvents {
+  private queued: { event: DomainEventName; payload: DomainEventMap[DomainEventName] }[] = [];
+
+  queue<K extends DomainEventName>(event: K, payload: DomainEventMap[K]): void {
+    this.queued.push({ event, payload });
+  }
+
+  get size(): number {
+    return this.queued.length;
+  }
+
+  flush(bus: EventBus): void {
+    const toSend = this.queued;
+    this.queued = [];
+    for (const { event, payload } of toSend) bus.emit(event, payload as never);
+  }
+
+  discard(): void {
+    this.queued = [];
+  }
+}
