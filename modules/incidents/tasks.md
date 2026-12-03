@@ -80,7 +80,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** integration tests pass (inactive included, unknown IDs absent, no query for empty input).
 - **Commit:** `feat(auth): add user summaries lookup by ids [T-2.1]`
 
-### [ ] T-2.2 People early part
+### [x] T-2.2 People early part
 - **Depends on:** T-1.5, T-2.1
 - **Files:** `apps/api/src/modules/people/{participants.service.ts,participants.repository.ts,index.ts}`
 - **Do:** `addInitialCommander`, `getRole`, `requireIncidentRole`, `getCommander`, `getCommanders`, `listOpenIncidentsCommandedBy` (plan §4.2). `tx` first where taken.
