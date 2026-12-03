@@ -60,7 +60,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** domain unit tests pass, all 25 status pairs covered, 100% branch coverage of this file.
 - **Commit:** `feat(incidents): add incident domain rules [T-1.4]`
 
-### [ ] T-1.5 Data model and migration
+### [x] T-1.5 Data model and migration
 - **Depends on:** auth T-1.1, T-1.3
 - **Files:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/*`, `apps/api/test/helpers/db.ts`
 - **Do:** enums `Severity`, `IncidentStatus`, `IncidentRole`, `TimelineEntryType`; models `Service`, `Incident`, `IncidentService`, `Participant`, `TimelineEntry` exactly as plan §3.2; hand-written SQL for `incident_number_seq`, `services_name_lower_key`, `participants_one_commander` with a header comment saying it must be kept; add the new tables to the test `truncate` helper (restart the sequence in tests).

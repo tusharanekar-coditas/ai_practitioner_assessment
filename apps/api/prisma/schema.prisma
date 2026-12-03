@@ -1,5 +1,7 @@
 // Prisma schema (CONTEXT.md section 2). Models are added module by module.
 // auth owns: User, Session, LoginThrottle (modules/auth/plan.md section 4.1).
+// incidents owns: Service, Incident, IncidentService (modules/incidents/plan.md section 3.2).
+// people owns Participant and timeline-postmortem owns TimelineEntry; both are created early by the incidents build.
 
 generator client {
   provider = "prisma-client-js"
@@ -16,18 +18,21 @@ enum AppRole {
 }
 
 model User {
-  id                 String    @id @default(uuid()) @db.Uuid
-  email              String    @unique // stored lower-case
+  id                 String          @id @default(uuid()) @db.Uuid
+  email              String          @unique // stored lower-case
   name               String
-  passwordHash       String    @map("password_hash")
-  appRole            AppRole   @default(MEMBER) @map("app_role")
-  isActive           Boolean   @default(true) @map("is_active")
-  mustChangePassword Boolean   @default(false) @map("must_change_password")
-  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz
-  deactivatedAt      DateTime? @map("deactivated_at") @db.Timestamptz
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  passwordHash       String          @map("password_hash")
+  appRole            AppRole         @default(MEMBER) @map("app_role")
+  isActive           Boolean         @default(true) @map("is_active")
+  mustChangePassword Boolean         @default(false) @map("must_change_password")
+  lastLoginAt        DateTime?       @map("last_login_at") @db.Timestamptz
+  deactivatedAt      DateTime?       @map("deactivated_at") @db.Timestamptz
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz
   sessions           Session[]
+  declaredIncidents  Incident[]
+  participants       Participant[]
+  timelineEntries    TimelineEntry[]
 
   @@map("users")
 }
@@ -51,4 +56,132 @@ model LoginThrottle {
   lockedUntil DateTime? @map("locked_until") @db.Timestamptz
 
   @@map("login_throttles")
+}
+
+enum Severity {
+  SEV1
+  SEV2
+  SEV3
+  SEV4
+}
+
+enum IncidentStatus {
+  INVESTIGATING
+  IDENTIFIED
+  MONITORING
+  RESOLVED
+  CLOSED
+}
+
+enum IncidentRole {
+  COMMANDER
+  COMMS_LEAD
+  RESPONDER
+  OBSERVER
+}
+
+// Contract C4: the complete list, so later modules never need an enum migration.
+enum TimelineEntryType {
+  INCIDENT_DECLARED
+  SEVERITY_CHANGED
+  STATUS_CHANGED
+  SERVICES_CHANGED
+  INCIDENT_DETAILS_CHANGED
+  PARTICIPANT_JOINED
+  PARTICIPANT_ADDED
+  PARTICIPANT_ROLE_CHANGED
+  PARTICIPANT_LEFT
+  PARTICIPANT_REMOVED
+  COMMANDER_CHANGED
+  ACTION_CREATED
+  ACTION_UPDATED
+  STAKEHOLDER_UPDATE_POSTED
+  NOTE
+  POSTMORTEM_CREATED
+  POSTMORTEM_STATUS_CHANGED
+}
+
+// Service catalog (INC-9). Archived, never deleted (OQ-5). Name is unique on lower(name): see the raw SQL in the
+// incidents migration (P2), which Prisma cannot model.
+model Service {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  owningTeam  String            @map("owning_team")
+  isActive    Boolean           @default(true) @map("is_active")
+  archivedAt  DateTime?         @map("archived_at") @db.Timestamptz
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  incidents   IncidentService[]
+
+  @@map("services")
+}
+
+// seq comes from the sequence incident_number_seq (raw SQL in the migration, P1).
+model Incident {
+  id           String            @id @default(uuid()) @db.Uuid
+  seq          Int               @unique @default(dbgenerated("nextval('incident_number_seq')"))
+  title        String
+  summary      String
+  severity     Severity
+  status       IncidentStatus    @default(INVESTIGATING)
+  declaredById String            @map("declared_by_id") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  resolvedAt   DateTime?         @map("resolved_at") @db.Timestamptz
+  closedAt     DateTime?         @map("closed_at") @db.Timestamptz
+  declaredBy   User              @relation(fields: [declaredById], references: [id])
+  services     IncidentService[]
+  participants Participant[]
+  timeline     TimelineEntry[]
+
+  @@index([status, createdAt])
+  @@index([severity])
+  @@map("incidents")
+}
+
+model IncidentService {
+  incidentId String   @map("incident_id") @db.Uuid
+  serviceId  String   @map("service_id") @db.Uuid
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  service    Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@id([incidentId, serviceId])
+  @@index([serviceId])
+  @@map("incident_services")
+}
+
+// Owned by people (early part). A partial unique index allows one COMMANDER per incident (raw SQL in the migration).
+model Participant {
+  id         String       @id @default(uuid()) @db.Uuid
+  incidentId String       @map("incident_id") @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  role       IncidentRole
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  incident   Incident     @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  user       User         @relation(fields: [userId], references: [id])
+
+  @@unique([incidentId, userId])
+  @@index([userId, role])
+  @@map("participants")
+}
+
+// Owned by timeline-postmortem (early part). Append-only (TL-3): nothing deletes a row.
+model TimelineEntry {
+  id         String            @id @default(uuid()) @db.Uuid
+  seq        BigInt            @unique @default(autoincrement())
+  incidentId String            @map("incident_id") @db.Uuid
+  type       TimelineEntryType
+  actorId    String?           @map("actor_id") @db.Uuid
+  occurredAt DateTime          @map("occurred_at") @db.Timestamptz
+  recordedAt DateTime          @default(now()) @map("recorded_at") @db.Timestamptz
+  body       String?
+  details    Json
+  editedAt   DateTime?         @map("edited_at") @db.Timestamptz
+  incident   Incident          @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  actor      User?             @relation(fields: [actorId], references: [id])
+
+  @@index([incidentId, occurredAt])
+  @@map("timeline_entries")
 }
