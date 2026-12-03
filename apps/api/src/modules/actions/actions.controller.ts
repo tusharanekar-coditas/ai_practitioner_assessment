@@ -1,4 +1,10 @@
-import type { ChangeActionStatusInput, CreateActionItemInput, UpdateActionItemInput } from '@im/shared';
+import type {
+  ActionItemQuery,
+  ChangeActionStatusInput,
+  CreateActionItemInput,
+  MyActionItemQuery,
+  UpdateActionItemInput,
+} from '@im/shared';
 import type { RequestHandler } from 'express';
 import type { ActionService } from './actions.service';
 
@@ -11,24 +17,25 @@ export interface ActionsController {
   listMine: RequestHandler;
 }
 
-/** `501` for a route whose task is not built yet (tasks T-2.4 to T-2.7 replace these one by one). */
-const notBuilt: RequestHandler = (_req, res) => {
-  res.status(501).json({ error: { code: 'NOT_IMPLEMENTED', message: 'Not built yet', details: {} } });
-};
-
 /**
  * Parses validated input, calls one `actionService` function, shapes the HTTP response (CONTEXT.md section 3.1).
  * The caller always comes from `req.user`, never from the body.
  */
 export function createActionsController(service: ActionService): ActionsController {
   return {
-    listForIncident: notBuilt,
+    async listForIncident(req, res) {
+      const { incidentId } = req.validated?.params as { incidentId: string };
+      res.json(await service.listForIncident(req.user!, incidentId, req.validated?.query as ActionItemQuery));
+    },
     async create(req, res) {
       const { incidentId } = req.validated?.params as { incidentId: string };
       const body = req.validated?.body as CreateActionItemInput;
       res.status(201).json(await service.create(req.user!, incidentId, body));
     },
-    get: notBuilt,
+    async get(req, res) {
+      const { id } = req.validated?.params as { id: string };
+      res.json(await service.get(req.user!, id));
+    },
     async update(req, res) {
       const { id } = req.validated?.params as { id: string };
       const body = req.validated?.body as UpdateActionItemInput;
@@ -39,6 +46,8 @@ export function createActionsController(service: ActionService): ActionsControll
       const body = req.validated?.body as ChangeActionStatusInput;
       res.json(await service.changeStatus(req.user!, id, body));
     },
-    listMine: notBuilt,
+    async listMine(req, res) {
+      res.json(await service.listMine(req.user!, req.validated?.query as MyActionItemQuery));
+    },
   };
 }

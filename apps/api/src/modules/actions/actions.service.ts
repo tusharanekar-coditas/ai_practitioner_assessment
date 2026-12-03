@@ -1,5 +1,8 @@
 import type {
   ActionField,
+  ActionItemQuery,
+  MyActionItemQuery,
+  Paginated,
   ActionItemView,
   ActionStatus,
   ActionType,
@@ -173,6 +176,16 @@ export interface ActionService {
   readonly write: ActionWriteRunner;
   /** UC-1. Participants with role COMMANDER, COMMS_LEAD or RESPONDER, incident not CLOSED. */
   create(actor: Actor, incidentId: string, input: CreateActionItemInput): Promise<ActionItemView>;
+  /** UC-4. Any logged-in user. `404` for an unknown incident. */
+  listForIncident(
+    viewer: Actor,
+    incidentId: string,
+    query: ActionItemQuery,
+  ): Promise<Paginated<ActionItemView>>;
+  /** UC-5. Any logged-in user. */
+  get(viewer: Actor, actionId: string): Promise<ActionItemView>;
+  /** UC-6. The actions the viewer owns, across all incidents. */
+  listMine(viewer: Actor, query: MyActionItemQuery): Promise<Paginated<ActionItemView>>;
   /** UC-3. The owner or the IC edits title, description, due date and owner. No real change is a no-op `200`. */
   update(actor: Actor, actionId: string, input: UpdateActionItemInput): Promise<ActionItemView>;
   /** UC-2. The owner or the IC. Same status is a no-op `200`. */
@@ -375,6 +388,49 @@ export function createActionService(deps: ActionServiceDeps): ActionService {
 
   return {
     write,
+
+    async listForIncident(viewer, incidentId, query) {
+      await incidentService.getIncidentOrThrow(incidentId);
+      const role = await participantService.getRole(incidentId, viewer.id);
+      const { rows, total } = await repo.listByIncident(
+        prisma,
+        incidentId,
+        { status: query.status, type: query.type },
+        query,
+      );
+      return {
+        items: rows.map((row) => toView(row, viewer.id, role)),
+        total,
+        page: query.page,
+        pageSize: query.pageSize,
+      };
+    },
+
+    get(viewer, actionId) {
+      return viewOf(actionId, viewer.id);
+    },
+
+    async listMine(viewer, query) {
+      const { rows, total } = await repo.listByOwner(
+        prisma,
+        viewer.id,
+        {
+          status: query.status,
+          type: query.type,
+          dueBefore: query.dueBefore,
+          sort: query.sort,
+          order: query.order,
+        },
+        query,
+      );
+      // The viewer owns every row, so no role lookup: only the owner rule and the Closed rules apply (A11).
+      return {
+        items: rows.map((row) => toView(row, viewer.id, null)),
+        total,
+        page: query.page,
+        pageSize: query.pageSize,
+      };
+    },
 
     async update(actor, actionId, input) {
       await write.run(actor, { actionId }, (ctx) => editBody(ctx, input));

@@ -94,7 +94,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** ACT-4, UC-3, UC-9, AC-R3, AC-R8 – AC-R12, AC-R16, OQ-2, OQ-5, OQ-7
 - **Done when:** TC-2.6 cases pass.
 
-### [ ] T-2.7 Reads: list by incident, get one, My actions
+### [x] T-2.7 Reads: list by incident, get one, My actions
 - **Depends on:** T-2.3
 - **Files:** `apps/api/src/modules/actions/{actions.service.ts,actions.controller.ts,actions.routes.ts}`
 - **Do:** `GET /incidents/:incidentId/action-items`, `GET /action-items/:id`, `GET /me/action-items` per plan §4.4 UC-4 – UC-6 with filters, sort, pagination and permissions (A11, A14, A15).
