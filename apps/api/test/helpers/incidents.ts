@@ -52,7 +52,12 @@ export async function insertIncident(options: InsertIncidentOptions = {}): Promi
   });
   if (options.commanderId) {
     await prisma.participant.create({
-      data: { incidentId: row.id, userId: options.commanderId, role: 'COMMANDER' },
+      data: {
+        incidentId: row.id,
+        userId: options.commanderId,
+        role: 'COMMANDER',
+        addedById: options.commanderId,
+      },
     });
   }
   if (options.serviceIds?.length) {
@@ -72,9 +77,19 @@ export async function insertIncident(options: InsertIncidentOptions = {}): Promi
   };
 }
 
-/** Inserts a non-IC participant row directly (the `people` endpoints do not exist yet). */
-export async function addParticipant(incidentId: string, userId: string, role: IncidentRole): Promise<void> {
-  await testPrisma().participant.create({ data: { incidentId, userId, role } });
+/**
+ * Inserts a participant row directly (setup, no timeline entry, no event). `addedById` defaults to the user
+ * themself, like a self-join. `roleSince` can be set to control the order inside a role group.
+ */
+export async function addParticipant(
+  incidentId: string,
+  userId: string,
+  role: IncidentRole,
+  options: { addedById?: string; roleSince?: Date } = {},
+): Promise<void> {
+  await testPrisma().participant.create({
+    data: { incidentId, userId, role, addedById: options.addedById ?? userId, roleSince: options.roleSince },
+  });
 }
 
 export interface DeclareBody {

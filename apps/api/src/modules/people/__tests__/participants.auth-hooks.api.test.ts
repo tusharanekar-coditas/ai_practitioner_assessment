@@ -40,7 +40,7 @@ describe('T-E.3 auth hooks for PE-R18 (non-race cases)', () => {
   it('TC-E.3-03 the commander check reads inside the given transaction', async () => {
     const list = await prisma.$transaction(async (tx) => {
       await tx.participant.create({
-        data: { incidentId: w.inc.id, userId: w.outsider.id, role: 'RESPONDER' },
+        data: { incidentId: w.inc.id, userId: w.outsider.id, role: 'RESPONDER', addedById: w.outsider.id },
       });
       await tx.participant.update({
         where: { incidentId_userId: { incidentId: w.inc.id, userId: w.ic.id } },

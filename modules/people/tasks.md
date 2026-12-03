@@ -66,7 +66,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 
 ## Phase 1 — People Backend (plan §4)
 
-### [ ] T-1.1 Full `Participant` model
+### [x] T-1.1 Full `Participant` model
 - **Depends on:** T-E.5 (`incidents` module done)
 - **Files:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/*_people_full/migration.sql`, `apps/api/src/modules/people/people.repository.ts`
 - **Do:** migration per plan §4.1 (nullable add → backfill → `NOT NULL`, FK, `participants_one_comms_lead`); Prisma model gains `addedById`, `roleSince`, `updatedAt`, `addedBy` relation; `addInitialCommander` sets `addedById`. Check the generated SQL for a stray `DROP INDEX participants_one_*`.

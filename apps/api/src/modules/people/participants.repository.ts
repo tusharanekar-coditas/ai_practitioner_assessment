@@ -15,7 +15,10 @@ export const participantsRepository = {
     return row?.role ?? null;
   },
 
-  async insert(db: Db, data: { incidentId: string; userId: string; role: IncidentRole }): Promise<void> {
+  async insert(
+    db: Db,
+    data: { incidentId: string; userId: string; role: IncidentRole; addedById: string },
+  ): Promise<void> {
     await db.participant.create({ data });
   },
 

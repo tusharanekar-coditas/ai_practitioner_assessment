@@ -52,7 +52,7 @@ describe('T-E.2 read functions on the people fixtures', () => {
   it('TC-E.2-08 getRole reads inside the given transaction only when asked', async () => {
     await prisma.$transaction(async (tx) => {
       await tx.participant.create({
-        data: { incidentId: w.inc.id, userId: w.outsider.id, role: 'RESPONDER' },
+        data: { incidentId: w.inc.id, userId: w.outsider.id, role: 'RESPONDER', addedById: w.outsider.id },
       });
       expect(await participants.getRole(w.inc.id, w.outsider.id, { tx })).toBe('RESPONDER');
       expect(await participants.getRole(w.inc.id, w.outsider.id)).toBeNull();

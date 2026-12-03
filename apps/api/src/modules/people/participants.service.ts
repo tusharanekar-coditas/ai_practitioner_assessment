@@ -49,7 +49,7 @@ export function createParticipantService(deps: ParticipantServiceDeps): Particip
       // Fails with 409 USER_INACTIVE if the declarer was deactivated meanwhile, and takes the row lock that makes a
       // concurrent deactivation conflict with this declare (people plan section 3.4, AU-R15).
       await userService.lockActiveUser(tx, userId);
-      await repo.insert(tx, { incidentId, userId, role: 'COMMANDER' });
+      await repo.insert(tx, { incidentId, userId, role: 'COMMANDER', addedById: userId });
     },
 
     getRole(incidentId, userId, opts = {}) {

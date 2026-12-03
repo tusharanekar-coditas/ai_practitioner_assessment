@@ -65,20 +65,30 @@ describe('incidents data model', () => {
   it('TC-1.5-05 a second COMMANDER on one incident is refused by the partial unique index', async () => {
     const [u1, u2] = [await createUser(), await createUser()];
     const inc = await insertIncident(u1.id);
-    await prisma.participant.create({ data: { incidentId: inc.id, userId: u1.id, role: 'COMMANDER' } });
+    await prisma.participant.create({
+      data: { incidentId: inc.id, userId: u1.id, role: 'COMMANDER', addedById: u1.id },
+    });
     await expect(
-      prisma.participant.create({ data: { incidentId: inc.id, userId: u2.id, role: 'COMMANDER' } }),
+      prisma.participant.create({
+        data: { incidentId: inc.id, userId: u2.id, role: 'COMMANDER', addedById: u2.id },
+      }),
     ).rejects.toMatchObject({ code: 'P2002' });
     // A different role for the second user is fine.
-    await prisma.participant.create({ data: { incidentId: inc.id, userId: u2.id, role: 'RESPONDER' } });
+    await prisma.participant.create({
+      data: { incidentId: inc.id, userId: u2.id, role: 'RESPONDER', addedById: u2.id },
+    });
   });
 
   it('TC-1.5-06 the same user twice on one incident is refused', async () => {
     const u = await createUser();
     const inc = await insertIncident(u.id);
-    await prisma.participant.create({ data: { incidentId: inc.id, userId: u.id, role: 'COMMANDER' } });
+    await prisma.participant.create({
+      data: { incidentId: inc.id, userId: u.id, role: 'COMMANDER', addedById: u.id },
+    });
     await expect(
-      prisma.participant.create({ data: { incidentId: inc.id, userId: u.id, role: 'RESPONDER' } }),
+      prisma.participant.create({
+        data: { incidentId: inc.id, userId: u.id, role: 'RESPONDER', addedById: u.id },
+      }),
     ).rejects.toMatchObject({ code: 'P2002' });
   });
 

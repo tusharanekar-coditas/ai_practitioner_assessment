@@ -31,7 +31,8 @@ model User {
   updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz
   sessions           Session[]
   declaredIncidents  Incident[]
-  participants       Participant[]
+  participants       Participant[]   @relation("ParticipantUser")
+  addedParticipants  Participant[]   @relation("ParticipantAddedBy")
   timelineEntries    TimelineEntry[]
 
   @@map("users")
@@ -152,15 +153,23 @@ model IncidentService {
   @@map("incident_services")
 }
 
-// Owned by people (early part). A partial unique index allows one COMMANDER per incident (raw SQL in the migration).
+// Owned by people. Partial unique indexes allow one COMMANDER and one COMMS_LEAD per incident (raw SQL in the
+// migrations, which Prisma cannot model: participants_one_commander, participants_one_comms_lead).
 model Participant {
   id         String       @id @default(uuid()) @db.Uuid
   incidentId String       @map("incident_id") @db.Uuid
   userId     String       @map("user_id") @db.Uuid
   role       IncidentRole
+  /// When the user joined (shown as joinedAt).
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  /// Who created the row: the user themself for a self-join and for the declarer.
+  addedById  String       @map("added_by_id") @db.Uuid
+  /// When role was last set.
+  roleSince  DateTime     @default(now()) @map("role_since") @db.Timestamptz
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz
   incident   Incident     @relation(fields: [incidentId], references: [id], onDelete: Restrict)
-  user       User         @relation(fields: [userId], references: [id])
+  user       User         @relation("ParticipantUser", fields: [userId], references: [id])
+  addedBy    User         @relation("ParticipantAddedBy", fields: [addedById], references: [id])
 
   @@unique([incidentId, userId])
   @@index([userId, role])

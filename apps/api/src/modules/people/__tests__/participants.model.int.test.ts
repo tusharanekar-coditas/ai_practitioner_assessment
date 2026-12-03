@@ -25,9 +25,13 @@ describe('participants data model (phase E)', () => {
   it('TC-E.1-02 a user has one row per incident', async () => {
     const u = await createUser();
     const inc = await newIncident(u.id);
-    await prisma.participant.create({ data: { incidentId: inc.id, userId: u.id, role: 'RESPONDER' } });
+    await prisma.participant.create({
+      data: { incidentId: inc.id, userId: u.id, role: 'RESPONDER', addedById: u.id },
+    });
     await expect(
-      prisma.participant.create({ data: { incidentId: inc.id, userId: u.id, role: 'OBSERVER' } }),
+      prisma.participant.create({
+        data: { incidentId: inc.id, userId: u.id, role: 'OBSERVER', addedById: u.id },
+      }),
     ).rejects.toMatchObject({ code: 'P2002' });
   });
 
@@ -37,17 +41,25 @@ describe('participants data model (phase E)', () => {
     const idx = await prisma.$queryRaw<{ indexname: string }[]>`
       SELECT indexname FROM pg_indexes WHERE tablename = 'participants'`;
     expect(idx.map((i) => i.indexname)).toContain('participants_one_commander');
-    await prisma.participant.create({ data: { incidentId: inc.id, userId: a.id, role: 'COMMANDER' } });
+    await prisma.participant.create({
+      data: { incidentId: inc.id, userId: a.id, role: 'COMMANDER', addedById: a.id },
+    });
     await expect(
-      prisma.participant.create({ data: { incidentId: inc.id, userId: b.id, role: 'COMMANDER' } }),
+      prisma.participant.create({
+        data: { incidentId: inc.id, userId: b.id, role: 'COMMANDER', addedById: b.id },
+      }),
     ).rejects.toThrow();
   });
 
   it('TC-E.1-04 one user can be COMMANDER of two incidents', async () => {
     const u = await createUser();
     const [i1, i2] = [await newIncident(u.id), await newIncident(u.id)];
-    await prisma.participant.create({ data: { incidentId: i1.id, userId: u.id, role: 'COMMANDER' } });
-    await prisma.participant.create({ data: { incidentId: i2.id, userId: u.id, role: 'COMMANDER' } });
+    await prisma.participant.create({
+      data: { incidentId: i1.id, userId: u.id, role: 'COMMANDER', addedById: u.id },
+    });
+    await prisma.participant.create({
+      data: { incidentId: i2.id, userId: u.id, role: 'COMMANDER', addedById: u.id },
+    });
     expect(await prisma.participant.count({ where: { userId: u.id, role: 'COMMANDER' } })).toBe(2);
   });
 });
