@@ -1,7 +1,9 @@
 import type {
+  ChangeSeverityInput,
   DeclareIncidentInput,
   IncidentDetail,
   IncidentListQuery,
+  IncidentRole,
   IncidentStats,
   IncidentSummary,
   Paginated,
@@ -72,6 +74,12 @@ export interface IncidentService {
    */
   getDetail(actor: Actor, ref: string): Promise<IncidentDetail>;
 
+  /**
+   * UC-2. IC only (no Admin override, OQ-7). Same severity is a no-op (`200`, nothing recorded). Check order:
+   * `404` -> `403` -> `409 INCIDENT_CLOSED`. Records `SEVERITY_CHANGED` and queues `incident.severity-changed`.
+   */
+  changeSeverity(actor: Actor, incidentId: string, input: ChangeSeverityInput): Promise<IncidentDetail>;
+
   /** UC-1. Any active user. The declarer becomes the IC. Returns the new `IncidentDetail` (`201`). */
   declare(actor: Actor, input: DeclareIncidentInput): Promise<IncidentDetail>;
 }
@@ -81,8 +89,16 @@ export const incidentClosed = () =>
   conflict(IncidentErrorCode.INCIDENT_CLOSED, 'Closed incidents are read-only');
 
 export function createIncidentService(deps: IncidentServiceDeps): IncidentService {
-  const { prisma, clock, transactions, userService, participantService, timelineService, servicesService } =
-    deps;
+  const {
+    prisma,
+    clock,
+    logger,
+    transactions,
+    userService,
+    participantService,
+    timelineService,
+    servicesService,
+  } = deps;
 
   async function load(db: Db, incidentId: string): Promise<IncidentCore> {
     const row = await repo.findById(db, incidentId);
@@ -106,6 +122,22 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
     const row = await repo.findRowById(prisma, incidentId);
     if (!row) throw notFound('Incident not found');
     return buildDetail(row, viewerId);
+  }
+
+  /**
+   * First steps of every write flow (plan section 5.2, IN-R14, IN-R18): lock the row (`404`), check the incident role
+   * under the lock (`403`), then refuse a `CLOSED` incident (`409 INCIDENT_CLOSED`).
+   */
+  async function lockAndAuthorize(
+    tx: Tx,
+    actor: Actor,
+    incidentId: string,
+    roles: readonly IncidentRole[],
+  ): Promise<IncidentCore> {
+    const incident = await service.lockForUpdate(tx, incidentId);
+    await participantService.requireIncidentRole(incidentId, actor.id, roles, { tx });
+    if (incident.status === 'CLOSED') throw incidentClosed();
+    return incident;
   }
 
   const service: IncidentService = {
@@ -162,6 +194,44 @@ export function createIncidentService(deps: IncidentServiceDeps): IncidentServic
           : await repo.findRowBySeq(prisma, parsed.seq);
       if (!row) throw notFound('Incident not found');
       return buildDetail(row, actor.id);
+    },
+
+    async changeSeverity(actor, incidentId, input) {
+      const changed = await transactions.run(async (tx, events) => {
+        const incident = await lockAndAuthorize(tx, actor, incidentId, ['COMMANDER']);
+        if (incident.severity === input.severity) return false; // IN-R13: no write, no entry, no event
+        const now = clock();
+        await repo.update(tx, incidentId, { severity: input.severity, updatedAt: now });
+        await timelineService.record(tx, {
+          incidentId,
+          type: 'SEVERITY_CHANGED',
+          actorId: actor.id,
+          occurredAt: now,
+          details: {
+            from: incident.severity,
+            to: input.severity,
+            ...(input.note ? { note: input.note } : {}),
+          },
+        });
+        events.queue('incident.severity-changed', {
+          incidentId,
+          actorId: actor.id,
+          occurredAt: now.toISOString(),
+          number: incident.number,
+          from: incident.severity,
+          to: input.severity,
+          status: incident.status,
+        });
+        return true;
+      });
+      // Never log the note (spec section 12).
+      if (changed) {
+        logger.info(
+          { event: 'incident.severity-changed', actorId: actor.id, incidentId },
+          'Incident severity changed',
+        );
+      }
+      return detailById(incidentId, actor.id);
     },
 
     async declare(actor, input) {

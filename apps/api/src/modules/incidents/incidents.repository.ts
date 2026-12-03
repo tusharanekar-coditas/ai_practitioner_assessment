@@ -122,6 +122,11 @@ export const incidentsRepository = {
     });
   },
 
+  /** Updates columns of one incident (the caller holds the row lock). */
+  update(tx: Tx, id: string, data: Prisma.IncidentUpdateInput): Promise<Incident> {
+    return tx.incident.update({ where: { id }, data });
+  },
+
   /** Active incidents counted by severity, and the `RESOLVED` ones waiting to be closed (UC-8). */
   async countForStats(
     db: Db,

@@ -164,7 +164,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** timeline endpoint tests pass.
 - **Commit:** `feat(timeline-postmortem): add read-only timeline endpoint [T-3.7]`
 
-### [ ] T-3.8 Change severity
+### [x] T-3.8 Change severity
 - **Depends on:** T-3.4
 - **Files:** `apps/api/src/modules/incidents/{incidents.routes.ts,incidents.controller.ts,incidents.service.ts}`
 - **Do:** `POST /incidents/:id/severity` with the plan §5.2 write flow; no-op on same value; `info` log.

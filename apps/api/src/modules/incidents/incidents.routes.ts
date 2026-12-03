@@ -1,4 +1,10 @@
-import { declareIncidentSchema, incidentListQuerySchema, incidentRefParamSchema } from '@im/shared';
+import {
+  changeSeveritySchema,
+  declareIncidentSchema,
+  incidentIdParamSchema,
+  incidentListQuerySchema,
+  incidentRefParamSchema,
+} from '@im/shared';
 import type { RequestHandler, Router } from 'express';
 import { Router as createRouter } from 'express';
 import { validate } from '../../common/validate';
@@ -17,6 +23,11 @@ export function createIncidentsRouter(controller: IncidentsController, requireAu
   router.post('/', validate({ body: declareIncidentSchema }), controller.declare);
   // Registered before `/:ref`, or `stats` would be read as a ref (plan section 5.4).
   router.get('/stats', controller.stats);
+  router.post(
+    '/:id/severity',
+    validate({ params: incidentIdParamSchema, body: changeSeveritySchema }),
+    controller.changeSeverity,
+  );
   router.get('/:ref', validate({ params: incidentRefParamSchema }), controller.get);
 
   return router;
