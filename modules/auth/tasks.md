@@ -99,7 +99,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** AU-R4, AU-R6, AU-R13, AU-R14, AU-R15
 - **Done when:** domain unit tests pass with 100% branch coverage of this file.
 
-### [ ] T-1.4 Password hashing
+### [x] T-1.4 Password hashing
 - **Depends on:** T-0.4
 - **Files:** `apps/api/src/modules/auth/password.ts`
 - **Do:** `hashPassword`, `verifyPassword`, `dummyVerify` with argon2id.
