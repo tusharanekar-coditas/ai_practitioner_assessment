@@ -175,7 +175,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-2, UC-2, UC-3, UC-6
 - **Done when:** TC-2.4 cases pass.
 
-### [ ] T-2.5 Handoff and reassign dialogs
+### [x] T-2.5 Handoff and reassign dialogs
 - **Depends on:** T-2.4
 - **Files:** `apps/web/src/features/people/{HandoffDialog.tsx,ReassignCommanderDialog.tsx}`
 - **Do:** IC handoff (participant picker, own role after: Responder default / Observer / Comms Lead when free); Admin-not-IC reassign (any active user, former IC role); invalidate participants, detail and list keys.

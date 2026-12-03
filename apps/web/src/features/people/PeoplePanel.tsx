@@ -4,8 +4,10 @@ import { Button } from '@/components/ui/button';
 import { useMe } from '@/features/auth/hooks/useMe';
 import { AddPersonDialog } from './AddPersonDialog';
 import { groupParticipants } from './groupParticipants';
+import { HandoffDialog } from './HandoffDialog';
 import { useParticipants } from './hooks/useParticipants';
 import { ParticipantRow } from './ParticipantRow';
+import { ReassignCommanderDialog } from './ReassignCommanderDialog';
 import { RowMenu } from './RowMenu';
 import { SelfControls } from './SelfControls';
 
@@ -19,6 +21,9 @@ export function PeoplePanel({ incident }: { incident: IncidentDetail }) {
   const people = useParticipants(incident.id);
   const me = useMe().data;
   const [adding, setAdding] = useState(false);
+  // `userId` preselects the new Commander when the dialog opens from a row's "Make Commander".
+  const [handoff, setHandoff] = useState<{ userId?: string } | null>(null);
+  const [reassigning, setReassigning] = useState(false);
 
   const list = people.data ?? [];
   const isClosed = incident.status === 'CLOSED';
@@ -26,6 +31,7 @@ export function PeoplePanel({ incident }: { incident: IncidentDetail }) {
   const myRole = list.find((p) => p.userId === me?.id)?.role ?? null;
   const canAct = !isClosed && people.isSuccess && me !== undefined;
   const isIC = canAct && myRole === 'COMMANDER';
+  const isAdminNotIc = canAct && me?.appRole === 'ADMIN' && myRole !== 'COMMANDER';
   const commsLead = list.find((p) => p.role === 'COMMS_LEAD');
 
   return (
@@ -34,11 +40,23 @@ export function PeoplePanel({ incident }: { incident: IncidentDetail }) {
         <h2 id="people-heading" className="text-lg font-semibold">
           People
         </h2>
-        {isIC && (
-          <Button type="button" size="sm" onClick={() => setAdding(true)}>
-            Add person
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {isIC && (
+            <>
+              <Button type="button" size="sm" onClick={() => setAdding(true)}>
+                Add person
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setHandoff({})}>
+                Hand off command
+              </Button>
+            </>
+          )}
+          {isAdminNotIc && (
+            <Button type="button" size="sm" variant="outline" onClick={() => setReassigning(true)}>
+              Reassign Commander
+            </Button>
+          )}
+        </div>
       </div>
       {people.isPending && <p className="text-sm text-muted-foreground">Loading people…</p>}
       {people.isError && (
@@ -66,6 +84,7 @@ export function PeoplePanel({ incident }: { incident: IncidentDetail }) {
                             incidentId={incident.id}
                             participant={p}
                             commsLeadTaken={commsLead !== undefined && commsLead.userId !== p.userId}
+                            onMakeCommander={(target) => setHandoff({ userId: target.userId })}
                           />
                         ) : undefined
                       }
@@ -76,6 +95,21 @@ export function PeoplePanel({ incident }: { incident: IncidentDetail }) {
             </div>
           ))}
         </div>
+      )}
+      {handoff && (
+        <HandoffDialog
+          incident={incident}
+          participants={list}
+          initialUserId={handoff.userId}
+          onClose={() => setHandoff(null)}
+        />
+      )}
+      {reassigning && (
+        <ReassignCommanderDialog
+          incident={incident}
+          participants={list}
+          onClose={() => setReassigning(false)}
+        />
       )}
       {adding && (
         <AddPersonDialog
