@@ -248,7 +248,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** component tests pass.
 - **Commit:** `feat(incidents): add declare incident page [T-4.4]`
 
-### [ ] T-4.5 Detail page: header and lifecycle controls
+### [x] T-4.5 Detail page: header and lifecycle controls
 - **Depends on:** T-4.1
 - **Files:** `apps/web/src/features/incidents/detail/{IncidentDetailPage.tsx,IncidentHeader.tsx,SeverityControl.tsx,StatusControl.tsx,CloseConfirmDialog.tsx}`, `apps/web/src/app/router.tsx`
 - **Do:** route `/incidents/:number`; header per spec §9.1; controls by `viewer`; close confirm; error toasts + refetch; read-only banner; slot layout (people fallback shows IC).

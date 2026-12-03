@@ -6,6 +6,7 @@ import { RequireAuth } from '@/features/auth/RequireAuth';
 import { RequirePasswordChanged } from '@/features/auth/RequirePasswordChanged';
 import { DashboardPage } from '@/features/incidents/DashboardPage';
 import { DeclareIncidentPage } from '@/features/incidents/DeclareIncidentPage';
+import { IncidentDetailPage } from '@/features/incidents/detail/IncidentDetailPage';
 import { IncidentListPage } from '@/features/incidents/IncidentListPage';
 import { UsersAdminPage } from '@/features/users/UsersAdminPage';
 
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
               { path: '/', element: <DashboardPage /> },
               { path: '/incidents', element: <IncidentListPage /> },
               { path: '/incidents/new', element: <DeclareIncidentPage /> },
+              { path: '/incidents/:number', element: <IncidentDetailPage /> },
               {
                 path: '/admin/users',
                 element: <RequireAdmin />,
