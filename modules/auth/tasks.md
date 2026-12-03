@@ -180,7 +180,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** UC-1
 - **Done when:** component tests pass for success, invalid credentials, locked, validation errors.
 
-### [ ] T-2.3 Route guards and change-password page
+### [x] T-2.3 Route guards and change-password page
 - **Depends on:** T-2.2
 - **Files:** `apps/web/src/features/auth/{RequireAuth.tsx,RequirePasswordChanged.tsx,RequireAdmin.tsx,ChangePasswordPage.tsx}`, `apps/web/src/app/router.tsx`
 - **Do:** guards and routes per plan §5.1; forced mode with only form + logout.
