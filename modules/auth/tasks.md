@@ -68,7 +68,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Do:** Vitest with jsdom + React Testing Library; Playwright config pointing at `http://localhost:5173`; smoke test that the app loads.
 - **Done when:** `lib/api.ts` unit tests (error parsing, credentials) pass; Playwright smoke test passes against the running dev stack.
 
-### [ ] T-0.8 Full stack in Docker Compose
+### [x] T-0.8 Full stack in Docker Compose
 - **Depends on:** T-0.4, T-0.6
 - **Files:** `docker-compose.yml`, `README.md`
 - **Do:** add `api` (migrate then dev, waits for healthy `db`, port 3000) and `web` (port 5173) services; README "Run locally" section with the one command (NFR-7).
