@@ -19,12 +19,19 @@ import { createAuthService } from './modules/auth/auth.service';
 import type { LoginThrottle } from './modules/auth/login-throttle';
 import { createLoginThrottle } from './modules/auth/login-throttle';
 import { createOriginCheck } from './modules/auth/middleware/origin-check';
+import { requireAdmin } from './modules/auth/middleware/require-admin';
 import { createRequireAuth } from './modules/auth/middleware/require-auth';
 import type { PasswordHasher } from './modules/auth/password';
 import { defaultPasswordHasher } from './modules/auth/password';
+import type { CommanderCheck } from './modules/auth/ports/commander-check';
+import { noIncidentsCommanderCheck } from './modules/auth/ports/commander-check';
 import type { SessionService } from './modules/auth/session.service';
 import { createSessionService } from './modules/auth/session.service';
 import { PrismaSessionStore, createSessionMiddleware } from './modules/auth/session.store';
+import { createUsersController } from './modules/auth/users.controller';
+import { createUsersRouter } from './modules/auth/users.routes';
+import type { UserService } from './modules/auth/users.service';
+import { createUserService } from './modules/auth/users.service';
 
 /** Everything `createApp` needs. Tests build the app with a test database and fakes (plan section 3.3). */
 export interface AppDeps {
@@ -35,6 +42,8 @@ export interface AppDeps {
   eventBus?: EventBus;
   /** Password hashing. Tests inject a spy to check `dummyVerify` is used. */
   passwords?: PasswordHasher;
+  /** Open incidents a user commands (AU-R15). Default: none. The `incidents` build passes the real one. */
+  commanderCheck?: CommanderCheck;
   /** Extension hook: mounts extra routes on the `/api/v1` router. Used by tests; modules add routers here. */
   extraRoutes?: (api: Router, services: AppServices) => void;
 }
@@ -49,8 +58,11 @@ export interface AppServices {
   sessionService: SessionService;
   throttle: LoginThrottle;
   authService: AuthService;
+  userService: UserService;
   /** Middleware for module routers: 401 without a session, AU-R6 gate, sets `req.user`. */
   requireAuth: RequestHandler;
+  /** Middleware for module routers: 403 unless the user is an Admin. Use after `requireAuth`. */
+  requireAdmin: RequestHandler;
 }
 
 export const API_PREFIX = '/api/v1';
@@ -68,6 +80,15 @@ export function createServices(deps: AppDeps): AppServices {
   const passwords = deps.passwords ?? defaultPasswordHasher;
   const throttle = createLoginThrottle({ prisma, clock, transactions });
   const authService = createAuthService({ prisma, clock, throttle, passwords, sessionService, transactions });
+  const userService = createUserService({
+    prisma,
+    clock,
+    logger,
+    transactions,
+    passwords,
+    sessionService,
+    commanderCheck: deps.commanderCheck ?? noIncidentsCommanderCheck,
+  });
   const requireAuth = createRequireAuth(prisma);
   return {
     clock,
@@ -78,7 +99,9 @@ export function createServices(deps: AppDeps): AppServices {
     sessionService,
     throttle,
     authService,
+    userService,
     requireAuth,
+    requireAdmin,
   };
 }
 
@@ -117,6 +140,15 @@ export function createApp(deps: AppDeps, services: AppServices = createServices(
   api.use(
     '/auth',
     createAuthRouter(createAuthController(services.authService, config), services.requireAuth),
+  );
+
+  api.use(
+    '/users',
+    createUsersRouter(
+      createUsersController(services.userService),
+      services.requireAuth,
+      services.requireAdmin,
+    ),
   );
 
   deps.extraRoutes?.(api, services);

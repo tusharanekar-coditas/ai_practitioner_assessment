@@ -141,7 +141,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Covers:** AUTH-6, AU-R7, AU-R8, UC-5
 - **Done when:** UC-5 tests pass, including other sessions ended, current session kept, `mustChangePassword` cleared.
 
-### [ ] T-1.10 Admin user management
+### [x] T-1.10 Admin user management
 - **Depends on:** T-1.8
 - **Files:** `apps/api/src/modules/auth/{users.routes.ts,users.controller.ts,users.service.ts}`, `apps/api/src/modules/auth/middleware/require-admin.ts`, `apps/api/src/modules/auth/ports/commander-check.ts`, `apps/api/src/app.ts`
 - **Do:** `POST /users`, `PATCH /users/:id`, `POST /users/:id/deactivate`, `/reactivate`, `/reset-password`; `requireAdmin`; Serializable transactions with one retry for Admin-count checks; `CommanderCheck` port with default; emit `user.deactivated` after commit; structured admin action logs.

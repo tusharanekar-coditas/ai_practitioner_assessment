@@ -9,6 +9,7 @@ import { EventBus } from '../../src/common/event-bus';
 import { createLogger } from '../../src/common/logger';
 import type { Config } from '../../src/config';
 import type { PasswordHasher } from '../../src/modules/auth/password';
+import type { CommanderCheck } from '../../src/modules/auth/ports/commander-check';
 import { loadConfig } from '../../src/config';
 import { testPrisma } from './db';
 import { testDatabaseUrl } from './env';
@@ -60,6 +61,7 @@ export interface TestAppOptions {
   clock?: FakeClock;
   eventBus?: EventBus;
   passwords?: PasswordHasher;
+  commanderCheck?: CommanderCheck;
   extraRoutes?: (api: Router, services: AppServices) => void;
 }
 
@@ -88,6 +90,7 @@ export function createTestApp(options: TestAppOptions = {}) {
     logger,
     eventBus,
     passwords: options.passwords,
+    commanderCheck: options.commanderCheck,
     extraRoutes: options.extraRoutes,
   };
   const services = createServices(deps);
