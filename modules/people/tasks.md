@@ -168,7 +168,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-1, PPL-4, UC-1, UC-4, UC-5
 - **Done when:** TC-2.3 cases pass.
 
-### [ ] T-2.4 IC controls: add, change role, remove
+### [x] T-2.4 IC controls: add, change role, remove
 - **Depends on:** T-2.3
 - **Files:** `apps/web/src/features/people/{AddPersonDialog.tsx,ParticipantRow.tsx,ChangeRoleMenu.tsx,RemoveConfirm.tsx}`
 - **Do:** Add person dialog (user picker `['users',q]`, roles without Commander, Comms Lead disabled when taken); row menu Change role / Remove / Make Commander (opens T-2.5 dialog).
