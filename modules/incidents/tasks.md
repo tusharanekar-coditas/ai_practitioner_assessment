@@ -36,7 +36,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** schema unit tests pass (boundaries, duplicates, empty bodies, multi-value filters).
 - **Commit:** `feat(incidents): add shared incident schemas and types [T-1.1]`
 
-### [ ] T-1.2 Shared incident helpers
+### [x] T-1.2 Shared incident helpers
 - **Depends on:** T-1.1
 - **Files:** `packages/shared/src/incidents/domain.ts`
 - **Do:** `isActiveStatus`, `allowedNextStatuses`, `formatIncidentNumber`, `parseIncidentRef`, `incidentDuration` (plan §3.3).
