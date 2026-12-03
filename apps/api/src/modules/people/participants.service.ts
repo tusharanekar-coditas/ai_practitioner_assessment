@@ -32,13 +32,13 @@ export interface ParticipantService extends CommanderCheck {
   ): Promise<IncidentRole>;
   /** `UserSummary` of the IC, deactivated users included. A missing IC is a broken invariant (500). */
   getCommander(incidentId: string): Promise<UserSummary>;
-  /** ICs of many incidents: one participant query plus one user query. Incidents without an IC are absent. */
+  /** ICs of many incidents in one query. Incidents without an IC are absent. */
   getCommanders(incidentIds: readonly string[]): Promise<Map<string, UserSummary>>;
 }
 
 export interface ParticipantServiceDeps {
   prisma: PrismaClient;
-  userService: Pick<UserService, 'getSummariesByIds' | 'lockActiveUser'>;
+  userService: Pick<UserService, 'lockActiveUser'>;
 }
 
 export function createParticipantService(deps: ParticipantServiceDeps): ParticipantService {
@@ -78,12 +78,7 @@ export function createParticipantService(deps: ParticipantServiceDeps): Particip
       const result = new Map<string, UserSummary>();
       const unique = [...new Set(incidentIds)];
       if (unique.length === 0) return result;
-      const rows = await repo.findCommanders(prisma, unique);
-      const users = await userService.getSummariesByIds(rows.map((r) => r.userId));
-      for (const row of rows) {
-        const user = users.get(row.userId);
-        if (user) result.set(row.incidentId, user);
-      }
+      for (const row of await repo.findCommanders(prisma, unique)) result.set(row.incidentId, row.user);
       return result;
     },
 

@@ -34,7 +34,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** spec §4.1 (early columns), PE-R1, PE-R3, P5, P6
 - **Done when:** migration applies to an empty DB and to a DB with incidents; both constraints refuse duplicates.
 
-### [ ] T-E.2 Participant read functions
+### [x] T-E.2 Participant read functions
 - **Depends on:** T-E.1
 - **Files:** `apps/api/src/modules/people/{people.repository.ts,people.service.ts}`, `apps/api/test/helpers/people.ts`
 - **Do:** `participantService.getRole`, `requireIncidentRole`, `getCommander`, `getCommanders`, `listOpenIncidentsCommandedBy(userId, { tx? })` per plan §3.3. Test helper `addParticipant(incident, user, role)` (direct insert for setup).

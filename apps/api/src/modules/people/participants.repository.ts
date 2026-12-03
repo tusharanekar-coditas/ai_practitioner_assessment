@@ -19,11 +19,14 @@ export const participantsRepository = {
     await db.participant.create({ data });
   },
 
-  /** The `COMMANDER` rows of the given incidents, one query. */
-  findCommanders(db: Db, incidentIds: string[]): Promise<{ incidentId: string; userId: string }[]> {
+  /** The COMMANDER of each given incident with their summary (deactivated users included), one query. */
+  findCommanders(
+    db: Db,
+    incidentIds: string[],
+  ): Promise<{ incidentId: string; user: { id: string; name: string; email: string } }[]> {
     return db.participant.findMany({
       where: { incidentId: { in: incidentIds }, role: 'COMMANDER' },
-      select: { incidentId: true, userId: true },
+      select: { incidentId: true, user: { select: { id: true, name: true, email: true } } },
     });
   },
 
