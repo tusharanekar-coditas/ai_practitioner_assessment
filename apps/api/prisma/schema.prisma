@@ -2,6 +2,7 @@
 // auth owns: User, Session, LoginThrottle (modules/auth/plan.md section 4.1).
 // incidents owns: Service, Incident, IncidentService (modules/incidents/plan.md section 3.2).
 // people owns Participant and timeline-postmortem owns TimelineEntry; both are created early by the incidents build.
+// actions owns: ActionItem (modules/actions/plan.md section 3.2).
 
 generator client {
   provider = "prisma-client-js"
@@ -34,6 +35,8 @@ model User {
   participants       Participant[]   @relation("ParticipantUser")
   addedParticipants  Participant[]   @relation("ParticipantAddedBy")
   timelineEntries    TimelineEntry[]
+  ownedActions       ActionItem[]    @relation("ActionOwner")
+  createdActions     ActionItem[]    @relation("ActionCreatedBy")
 
   @@map("users")
 }
@@ -135,6 +138,7 @@ model Incident {
   services     IncidentService[]
   participants Participant[]
   timeline     TimelineEntry[]
+  actionItems  ActionItem[]
 
   @@index([status, createdAt])
   @@index([severity])
@@ -193,4 +197,45 @@ model TimelineEntry {
 
   @@index([incidentId, occurredAt])
   @@map("timeline_entries")
+}
+
+// Declaration order is the list order (plan A5): `ORDER BY status` sorts OPEN, IN_PROGRESS, DONE, CANCELLED.
+enum ActionStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum ActionType {
+  MITIGATION
+  FOLLOW_UP
+}
+
+// Owned by actions. Never deleted (AC-R13). postmortem_id has no foreign key until the postmortems table exists (A4).
+// Three CHECK constraints are raw SQL in the actions migration: action_items_title_not_blank,
+// action_items_ended_at_matches_status and action_items_follow_up_type.
+model ActionItem {
+  id           String       @id @default(uuid()) @db.Uuid
+  incidentId   String       @map("incident_id") @db.Uuid
+  postmortemId String?      @map("postmortem_id") @db.Uuid
+  type         ActionType
+  title        String       @db.VarChar(200)
+  description  String?      @db.VarChar(5000)
+  ownerId      String       @map("owner_id") @db.Uuid
+  createdById  String       @map("created_by_id") @db.Uuid
+  status       ActionStatus @default(OPEN)
+  /// Calendar date, no time or timezone (CONTEXT.md section 6.3).
+  dueDate      DateTime?    @map("due_date") @db.Date
+  endedAt      DateTime?    @map("ended_at") @db.Timestamptz
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  owner        User         @relation("ActionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  createdBy    User         @relation("ActionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([incidentId])
+  @@index([ownerId, status])
+  @@index([postmortemId])
+  @@map("action_items")
 }

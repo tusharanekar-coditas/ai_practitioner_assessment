@@ -18,6 +18,7 @@ export const ALL_TABLES = [
   'incident_services',
   'participants',
   'timeline_entries',
+  'action_items',
   'sessions',
   'login_throttles',
 ];

@@ -41,7 +41,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** spec §4.4, §8, §9.1, AC-R4, A2
 - **Done when:** TC-1.2 schema tests pass.
 
-### [ ] T-1.3 `ActionItem` model and migration
+### [x] T-1.3 `ActionItem` model and migration
 - **Depends on:** T-1.1
 - **Files:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/*_actions/migration.sql`
 - **Do:** enums in display order, `ActionItem` model per plan §3.2, back-relations on `User` and `Incident`, three indexes, three raw-SQL `CHECK` constraints in the same migration; no FK on `postmortem_id` (A4).
