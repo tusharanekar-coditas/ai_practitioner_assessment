@@ -10,6 +10,7 @@ import { createLogger } from '../../src/common/logger';
 import type { Config } from '../../src/config';
 import type { PasswordHasher } from '../../src/modules/auth/password';
 import type { CommanderCheck } from '../../src/modules/auth/ports/commander-check';
+import type { PostmortemGate } from '../../src/modules/timeline-postmortem';
 import { loadConfig } from '../../src/config';
 import { testPrisma } from './db';
 import { testDatabaseUrl } from './env';
@@ -61,7 +62,10 @@ export interface TestAppOptions {
   clock?: FakeClock;
   eventBus?: EventBus;
   passwords?: PasswordHasher;
+  /** Default: the real `participantService.listOpenIncidentsCommandedBy` (AU-R15). Pass a stub to fake it. */
   commanderCheck?: CommanderCheck;
+  /** Default: the early close-gate stub. Pass a spy to test other results. */
+  postmortemGate?: PostmortemGate;
   extraRoutes?: (api: Router, services: AppServices) => void;
 }
 
@@ -91,6 +95,7 @@ export function createTestApp(options: TestAppOptions = {}) {
     eventBus,
     passwords: options.passwords,
     commanderCheck: options.commanderCheck,
+    postmortemGate: options.postmortemGate,
     extraRoutes: options.extraRoutes,
   };
   const services = createServices(deps);

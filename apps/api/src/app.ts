@@ -24,7 +24,6 @@ import { createRequireAuth } from './modules/auth/middleware/require-auth';
 import type { PasswordHasher } from './modules/auth/password';
 import { defaultPasswordHasher } from './modules/auth/password';
 import type { CommanderCheck } from './modules/auth/ports/commander-check';
-import { noIncidentsCommanderCheck } from './modules/auth/ports/commander-check';
 import type { SessionService } from './modules/auth/session.service';
 import { createSessionService } from './modules/auth/session.service';
 import { PrismaSessionStore, createSessionMiddleware } from './modules/auth/session.store';
@@ -32,6 +31,10 @@ import { createUsersController } from './modules/auth/users.controller';
 import { createUsersRouter } from './modules/auth/users.routes';
 import type { UserService } from './modules/auth/users.service';
 import { createUserService } from './modules/auth/users.service';
+import type { ParticipantService } from './modules/people';
+import { createParticipantService } from './modules/people';
+import type { PostmortemGate, TimelineService } from './modules/timeline-postmortem';
+import { createTimelineService, postmortemGate as stubPostmortemGate } from './modules/timeline-postmortem';
 
 /** Everything `createApp` needs. Tests build the app with a test database and fakes (plan section 3.3). */
 export interface AppDeps {
@@ -42,8 +45,10 @@ export interface AppDeps {
   eventBus?: EventBus;
   /** Password hashing. Tests inject a spy to check `dummyVerify` is used. */
   passwords?: PasswordHasher;
-  /** Open incidents a user commands (AU-R15). Default: none. The `incidents` build passes the real one. */
+  /** Open incidents a user commands (AU-R15). Default: the real `participantService.listOpenIncidentsCommandedBy`. Tests pass a stub. */
   commanderCheck?: CommanderCheck;
+  /** Close gate (PM-5). Default: the early stub from `timeline-postmortem`. Tests pass a spy. */
+  postmortemGate?: PostmortemGate;
   /** Extension hook: mounts extra routes on the `/api/v1` router. Used by tests; modules add routers here. */
   extraRoutes?: (api: Router, services: AppServices) => void;
 }
@@ -59,6 +64,11 @@ export interface AppServices {
   throttle: LoginThrottle;
   authService: AuthService;
   userService: UserService;
+  /** `people` (early part): roles, commanders. */
+  participantService: ParticipantService;
+  /** `timeline-postmortem` (early part): `record(tx, input)` and `list`. */
+  timelineService: TimelineService;
+  postmortemGate: PostmortemGate;
   /** Middleware for module routers: 401 without a session, AU-R6 gate, sets `req.user`. */
   requireAuth: RequestHandler;
   /** Middleware for module routers: 403 unless the user is an Admin. Use after `requireAuth`. */
@@ -80,6 +90,15 @@ export function createServices(deps: AppDeps): AppServices {
   const passwords = deps.passwords ?? defaultPasswordHasher;
   const throttle = createLoginThrottle({ prisma, clock, transactions });
   const authService = createAuthService({ prisma, clock, throttle, passwords, sessionService, transactions });
+  // `userService` needs the commander check and `participantService` needs `userService`: the real check looks the
+  // participant service up lazily, so neither is built before the other (AU-R15, spec section 13 item 3).
+  const late: { participants?: ParticipantService } = {};
+  const commanderCheck: CommanderCheck = deps.commanderCheck ?? {
+    listOpenIncidentsCommandedBy: (userId, opts) => {
+      if (!late.participants) throw new Error('participantService is not built yet');
+      return late.participants.listOpenIncidentsCommandedBy(userId, opts);
+    },
+  };
   const userService = createUserService({
     prisma,
     clock,
@@ -87,8 +106,11 @@ export function createServices(deps: AppDeps): AppServices {
     transactions,
     passwords,
     sessionService,
-    commanderCheck: deps.commanderCheck ?? noIncidentsCommanderCheck,
+    commanderCheck,
   });
+  const participantService = createParticipantService({ prisma, userService });
+  late.participants = participantService;
+  const timelineService = createTimelineService({ prisma, clock, userService });
   const requireAuth = createRequireAuth(prisma);
   return {
     clock,
@@ -100,6 +122,9 @@ export function createServices(deps: AppDeps): AppServices {
     throttle,
     authService,
     userService,
+    participantService,
+    timelineService,
+    postmortemGate: deps.postmortemGate ?? stubPostmortemGate,
     requireAuth,
     requireAdmin,
   };

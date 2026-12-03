@@ -96,7 +96,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** integration tests pass: event only after commit, nothing on rollback, invalid `details` rejected, ordering ties broken by `seq`; gate stub unit tests pass.
 - **Commit:** `feat(timeline-postmortem): add early timeline record service and close gate stub [T-2.3]`
 
-### [ ] T-2.4 Real `CommanderCheck`
+### [x] T-2.4 Real `CommanderCheck`
 - **Depends on:** T-2.2
 - **Files:** `apps/api/src/app.ts`, `apps/api/src/server.ts`, `apps/api/test/helpers/app.ts`
 - **Do:** pass `participantService.listOpenIncidentsCommandedBy` into `createApp` as the `CommanderCheck` (spec §13 item 3). `createTestApp` uses the real one by default, a stub when given.
