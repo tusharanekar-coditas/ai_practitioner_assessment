@@ -1,4 +1,12 @@
+import type { TimelineEntryType } from '@im/shared';
 import { EventEmitter } from 'node:events';
+
+/** Fields every incident-scoped event carries (contract C5). No free text. `occurredAt` is ISO 8601 UTC. */
+export interface IncidentEventBase {
+  incidentId: string;
+  actorId: string | null;
+  occurredAt: string;
+}
 
 /**
  * Domain events on the in-process bus (CONTEXT.md section 10 C5): names are `<entity>.<kebab-past-tense-verb>`.
@@ -7,6 +15,8 @@ import { EventEmitter } from 'node:events';
 export interface DomainEventMap {
   /** auth: a user was deactivated. `realtime` disconnects that user's sockets. */
   'user.deactivated': { userId: string };
+  /** timeline-postmortem: one entry was recorded (auto or note). Queued by `timelineService.record`. */
+  'timeline.entry-created': IncidentEventBase & { entryId: string; type: TimelineEntryType };
 }
 
 export type DomainEventName = keyof DomainEventMap;

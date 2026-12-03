@@ -30,6 +30,17 @@ export interface TransactionOptions {
   retryOn?: (err: unknown) => boolean;
 }
 
+/**
+ * The after-commit queue of each running transaction, found through its `tx` client. This is what lets
+ * `timelineService.record(tx, input)` queue its event without taking the queue as an argument (contract C3).
+ */
+const pendingByTx = new WeakMap<object, PendingEvents>();
+
+/** The after-commit queue of a transaction started by `TransactionRunner.run`, or `undefined` for any other client. */
+export function pendingEventsFor(tx: Tx): PendingEvents | undefined {
+  return pendingByTx.get(tx);
+}
+
 export interface TransactionRunner {
   /**
    * Runs `fn` in one DB transaction. Events queued on `events` are delivered on the bus once, after commit.
@@ -50,7 +61,10 @@ export function createTransactionRunner(prisma: PrismaClient, bus: EventBus): Tr
         const events = new PendingEvents();
         try {
           const result = await prisma.$transaction(
-            (tx) => fn(tx, events),
+            (tx) => {
+              pendingByTx.set(tx, events);
+              return fn(tx, events);
+            },
             isolationLevel ? { isolationLevel } : undefined,
           );
           events.flush(bus);

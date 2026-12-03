@@ -88,7 +88,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 - **Done when:** integration tests pass, including `403` details, no Admin bypass, one-commander index, batch without N+1 (query count spy).
 - **Commit:** `feat(people): add early participant service [T-2.2]`
 
-### [ ] T-2.3 Timeline record service and close-gate stub
+### [x] T-2.3 Timeline record service and close-gate stub
 - **Depends on:** T-1.3, T-1.5, T-2.1
 - **Files:** `apps/api/src/modules/timeline-postmortem/{timeline.service.ts,timeline.repository.ts,postmortem-gate.ts,index.ts}`
 - **Do:** `timelineService.record(tx, input)` (refuse `NOTE`, validate `details`, default `occurredAt` from clock, insert, return `TimelineEntryView`, queue `timeline.entry-created` after commit); `timelineService.list(...)` with TP-R9 order; `postmortemGate.canClose` stub (plan §4.1).

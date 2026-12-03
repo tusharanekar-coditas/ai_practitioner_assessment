@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
-import { createTransactionRunner } from '../db';
+import { createTransactionRunner, pendingEventsFor } from '../db';
 import { EventBus } from '../event-bus';
 
 /** Minimal stand-in for Prisma: `$transaction(fn)` runs `fn`; a throw means rollback. */
@@ -82,5 +82,13 @@ describe('event bus and transaction runner', () => {
     off();
     bus.emit('user.deactivated', { userId: 'u1' });
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('pendingEventsFor finds the queue of the transaction the runner started, and nothing for other clients', async () => {
+    const runner = createTransactionRunner(fakePrisma, new EventBus());
+    await runner.run(async (tx, events) => {
+      expect(pendingEventsFor(tx)).toBe(events);
+    });
+    expect(pendingEventsFor({} as never)).toBeUndefined();
   });
 });
