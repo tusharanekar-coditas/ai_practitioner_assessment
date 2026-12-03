@@ -24,18 +24,11 @@ interface UnbuiltRoute {
 // Each entry is removed in the task that builds its route (T-1.6 to T-1.9). When all are built the list is empty.
 const UNBUILT: UnbuiltRoute[] = [
   {
-    name: 'add',
-    method: 'post',
-    path: (x) => `/incidents/${x.inc.id}/participants`,
-    body: { userId: '9b2f6c8e-4b52-4d1d-8f0a-1f2b3c4d5e6f', role: 'RESPONDER' },
-  },
-  {
     name: 'change role',
     method: 'patch',
     path: (x) => `/incidents/${x.inc.id}/participants/${x.resp.id}`,
     body: { role: 'OBSERVER' },
   },
-  { name: 'remove', method: 'delete', path: (x) => `/incidents/${x.inc.id}/participants/${x.resp.id}` },
   {
     name: 'hand off',
     method: 'post',

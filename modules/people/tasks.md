@@ -108,7 +108,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-1, PPL-4, PPL-5, UC-1, UC-5, PE-R5, PE-R6, PE-R8, PE-R13
 - **Done when:** TC-1.6 cases pass, including check order and no entry/event on any failure.
 
-### [ ] T-1.7 IC adds and removes participants
+### [x] T-1.7 IC adds and removes participants
 - **Depends on:** T-1.6
 - **Files:** `apps/api/src/modules/people/{people.routes.ts,people.controller.ts,people.service.ts}`
 - **Do:** `POST /participants`, `DELETE /participants/:userId` (other user). Flows UC-2, UC-6; inactive target kept for a late `409` (plan §4.6).

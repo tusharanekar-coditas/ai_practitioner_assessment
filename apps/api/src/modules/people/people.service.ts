@@ -23,8 +23,15 @@ import type { CommanderCheck } from '../auth/ports/commander-check';
 import type { UserService } from '../auth/users.service';
 import type { IncidentCore, IncidentService } from '../incidents';
 import type { TimelineService } from '../timeline-postmortem';
-import type { ParticipantState } from './people.domain';
-import { checkJoin, checkLeave, findParticipant } from './people.domain';
+import type { ParticipantState, TargetUser } from './people.domain';
+import {
+  authorizeManage,
+  checkAdd,
+  checkJoin,
+  checkLeave,
+  checkRemove,
+  findParticipant,
+} from './people.domain';
 import { unwrap } from './people.errors';
 import { queueParticipantEvent } from './people.events';
 import { peopleRepository as repo } from './people.repository';
@@ -221,7 +228,7 @@ export interface PeopleService {
 const notImplemented = () => new AppError(501, 'NOT_IMPLEMENTED', 'Not implemented yet');
 
 export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
-  const { prisma, logger, incidentService, timelineService } = deps;
+  const { prisma, logger, incidentService, timelineService, userService } = deps;
   const runWrite = createParticipantWriteRunner(deps);
 
   /** Info log of a committed change (spec section 10). Never logs free text. */
@@ -237,6 +244,23 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     actorId: ctx.actor.id,
     occurredAt: ctx.now,
   });
+
+  /**
+   * Loads the user a request names (`404 NOT_FOUND` if unknown). A deactivated user is returned with
+   * `isActive: false` instead of throwing, so the flow can answer 403 and INCIDENT_CLOSED before USER_INACTIVE (C1).
+   */
+  const loadTarget = async (tx: Tx, userId: string): Promise<TargetUser & { name: string }> => {
+    try {
+      const user = await userService.getActiveUserOrThrow(userId, { tx });
+      return { id: user.id, name: user.name, isActive: true };
+    } catch (err) {
+      if (err instanceof AppError && err.code === PeopleErrorCode.USER_INACTIVE) {
+        const name = (await userService.getSummariesByIds([userId], { tx })).get(userId)?.name ?? '';
+        return { id: userId, name, isActive: false };
+      }
+      throw err;
+    }
+  };
 
   const viewOf = async (ctx: WriteContext, userId: string): Promise<ParticipantView> => {
     const view = await repo.findView(ctx.tx, ctx.incident.id, userId);
@@ -292,14 +316,50 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       logWrite('left', actor, incidentId, actor.id);
     },
 
-    add: async () => {
-      throw notImplemented();
+    async add(actor, incidentId, input) {
+      const { userId, role } = input;
+      const view = await runWrite(incidentId, actor, async (ctx) => {
+        // Unknown user is 404 first; an inactive one is kept for checkAdd so 403 and 409 INCIDENT_CLOSED win (C1).
+        const target = await loadTarget(ctx.tx, userId);
+        unwrap(authorizeManage(ctx.ps, actor.id));
+        await incidentService.assertWritable(ctx.tx, incidentId);
+        unwrap(checkAdd(ctx.ps, target, role));
+        await repo.create(ctx.tx, { incidentId, userId, role, addedById: actor.id, now: ctx.now });
+        await timelineService.record(ctx.tx, {
+          incidentId,
+          type: 'PARTICIPANT_ADDED',
+          actorId: actor.id,
+          occurredAt: ctx.now,
+          details: { user: userRef(target), role },
+        });
+        queueParticipantEvent(eventContext(ctx), 'participant.added', { userId, role });
+        return viewOf(ctx, userId);
+      });
+      logWrite('added', actor, incidentId, userId);
+      return view;
     },
     changeRole: async () => {
       throw notImplemented();
     },
-    remove: async () => {
-      throw notImplemented();
+    async remove(actor, incidentId, userId) {
+      await runWrite(incidentId, actor, async (ctx) => {
+        const { participant } = unwrap(findParticipant(ctx.ps, userId));
+        unwrap(authorizeManage(ctx.ps, actor.id));
+        await incidentService.assertWritable(ctx.tx, incidentId);
+        unwrap(checkRemove(ctx.ps, userId));
+        const name = (await userService.getSummariesByIds([userId], { tx: ctx.tx })).get(userId)?.name;
+        if (name === undefined) throw new Error(`Participant ${userId} has no user row`);
+        await repo.delete(ctx.tx, incidentId, userId);
+        await timelineService.record(ctx.tx, {
+          incidentId,
+          type: 'PARTICIPANT_REMOVED',
+          actorId: actor.id,
+          occurredAt: ctx.now,
+          details: { user: userRef({ id: userId, name }), role: participant.role },
+        });
+        queueParticipantEvent(eventContext(ctx), 'participant.removed', { userId, role: participant.role });
+      });
+      logWrite('removed', actor, incidentId, userId);
     },
     handoff: async () => {
       throw notImplemented();
