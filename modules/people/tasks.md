@@ -41,7 +41,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** UC-9, UC-10, PE-R17, INC-8 (people part)
 - **Done when:** TC-E.2 cases pass, including no Admin bypass, no status check, one query for `getCommanders`.
 
-### [~] T-E.3 Auth hooks for PE-R18
+### [x] T-E.3 Auth hooks for PE-R18
 - **Depends on:** T-E.2, auth T-1.10, auth T-1.11
 - **Files:** `apps/api/src/modules/auth/{users.service.ts,users.repository.ts,ports/commander-check.ts}`
 - **Do:** `userService.lockActiveUser(tx, id)` (version-bumping `UPDATE … WHERE is_active RETURNING`, `404 NOT_FOUND` / `409 USER_INACTIVE`); `CommanderCheck.listOpenIncidentsCommandedBy(userId, { tx? })`; deactivate passes its Serializable `tx` to the check (plan §3.5, auth plan §4.6 / §4.7). Add `USER_INACTIVE` to shared error codes if not already there.
@@ -129,7 +129,7 @@ Generated from: [`plan.md`](./plan.md). Requirements: [`spec.md`](./spec.md) (ap
 - **Covers:** PPL-3, PPL-5, PPL-7, UC-7, PE-R1, PE-R9, PE-R10, PE-R18
 - **Done when:** TC-1.9 cases pass.
 
-### [ ] T-1.10 Concurrency suite and coverage gate
+### [x] T-1.10 Concurrency suite and coverage gate
 - **Depends on:** T-1.9
 - **Files:** `apps/api/src/modules/people/__tests__/people.concurrency.api.test.ts`, `apps/api/test/helpers/concurrency.ts`
 - **Do:** helper to run requests/transactions in parallel against the test DB with controllable pause points; race tests in plan §6.
