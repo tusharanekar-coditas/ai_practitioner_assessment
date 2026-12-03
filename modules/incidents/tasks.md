@@ -216,7 +216,7 @@ Generated from: [`plan.md`](./plan.md) (approved). Requirements: [`spec.md`](./s
 
 ## Phase 4 — Incidents Frontend (plan §6)
 
-### [ ] T-4.1 Incident hooks, slot registry and shared components
+### [x] T-4.1 Incident hooks, slot registry and shared components
 - **Depends on:** T-3.11, auth T-2.1
 - **Files:** `apps/web/src/features/incidents/{api.ts,hooks/*,slots.ts,errors.ts}`, `apps/web/src/features/incidents/components/{SeverityBadge.tsx,StatusBadge.tsx,Duration.tsx,ServicePicker.tsx}`, `apps/web/src/features/services/useServices.ts`, `apps/web/src/features/timeline/useTimeline.ts`
 - **Do:** typed API calls; all hooks with the plan §6.2 keys and invalidations; `registerIncidentSlot` / `IncidentSlot` / `registerStatusChangeHook`; error-code → message map; badges; live `Duration`; searchable `ServicePicker`.
